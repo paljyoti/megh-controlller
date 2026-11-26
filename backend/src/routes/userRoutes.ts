@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { login, register, logout, getAllUser } from "../controllers/UserController.js";
+import { getUsersPaginated } from "../controllers/paginatedListController.js";
 import { verifyUser, requireRole } from "../middlewares/authMiddleware.js";
 const router = Router();
 
@@ -8,5 +9,6 @@ router.route("/register").post(verifyUser, requireRole("ADMIN", "SUPERADMIN"), r
 router.route("/logout").post(verifyUser, logout);
 // router.get("/all", getAllUser);
 router.get("/all", verifyUser, getAllUser);
+router.get("/paginated", verifyUser, getUsersPaginated);
 
 export default router;

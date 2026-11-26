@@ -22,6 +22,7 @@ import deptsRoutes from "./routes/departmentRoutes.js";
 import alarmRoutes from "./routes/alarmRoutes.js";
 import topologyRoutes from "./routes/topologyRoutes.js";
 import monitorRoutes from "./routes/monitorRoutes.js";
+import deviceLocationRoutes from "./routes/deviceLocationRoutes.js";
 import { verifyUser } from "./middlewares/authMiddleware.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import startMQTT from "./services/mqttService.js";
@@ -87,6 +88,7 @@ app.use("/api/v1/device/:id/loop-detect", loopDetectRoutes);
 app.use("/api/v1/device/:id/stp", stpRoutes);
 app.use("/api/v1/device/:id/config-extra", configExtraRoutes);
 app.use("/api/v1/device/:id/monitor", monitorRoutes);
+app.use("/api/v1/device-location", deviceLocationRoutes);
 app.use("/api/v1/alarm", alarmRoutes);
 app.use("/api/v1/topology", topologyRoutes);
 

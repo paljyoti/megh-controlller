@@ -8,6 +8,9 @@ import {
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, getUser } from "../services/api";
+import Pagination from "../component/Pagination";
+import { usePaginatedQuery } from "../hooks/usePaginatedQuery";
+import type { PagedResponse } from "../hooks/usePaginatedQuery";
 
 interface Organization {
   id: string;
@@ -19,29 +22,24 @@ interface Organization {
 const Organizations = () => {
   const navigate = useNavigate();
   const user = getUser();
-  const [orgs, setOrgs] = useState<Organization[]>([]);
-  const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [newOrgName, setNewOrgName] = useState("");
   const [createError, setCreateError] = useState("");
 
-  const fetchOrgs = async () => {
-    try {
-      const res = await api.getAllOrgs();
-      setOrgs(res.data.data.orgs);
-    } catch {
-      // may fail for non-SUPERADMIN
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Server-side pagination (GET /orgs/paginated, SUPERADMIN only like /orgs/all). An ADMIN
+  // reaching this page gets a 403 and an empty list, same as before.
+  const q = usePaginatedQuery<Organization>({
+    fetcher: (params) => api.getOrgsPaginated(params).then((res) => res.data.data as PagedResponse<Organization>),
+    filters: {},
+    initialLimit: 12,
+  });
+  const orgs = q.rows;
+  const fetchOrgs = q.refetch;
 
   useEffect(() => {
     if (user?.role !== "SUPERADMIN" && user?.role !== "ADMIN") {
       navigate("/dashboard");
-      return;
     }
-    fetchOrgs();
   }, [navigate, user?.role]);
 
   const handleCreate = async () => {
@@ -58,7 +56,7 @@ const Organizations = () => {
     }
   };
 
-  if (loading) {
+  if (q.loading && orgs.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <p className="text-gray-500">Loading...</p>
@@ -176,6 +174,19 @@ const Organizations = () => {
             </div>
           ))
         )}
+      </div>
+
+      <div className="mt-6">
+        <Pagination
+          page={q.pagination.page}
+          limit={q.limit}
+          totalRecords={q.pagination.totalRecords}
+          totalPages={q.pagination.totalPages}
+          onPageChange={q.setPage}
+          onLimitChange={q.setLimit}
+          pageSizeOptions={[12, 24, 48, 96]}
+          disabled={q.loading}
+        />
       </div>
     </div>
   );

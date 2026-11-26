@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Bell } from "lucide-react";
 import { api } from "../services/api";
 import ExportButton from "../component/ExportButton";
+import Pagination from "../component/Pagination";
 import type { ExportColumn } from "../utils/export";
 
 interface Alarm {
@@ -177,37 +178,14 @@ const Alarms = () => {
         )}
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="px-3 py-1 rounded-md border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-          >
-            {"<"}
-          </button>
-          {[...Array(totalPages)].map((_, index) => (
-            <button
-              key={index}
-              onClick={() => setPage(index + 1)}
-              className={`px-3 py-1 rounded-md border ${
-                page === index + 1
-                  ? "bg-blue-600 border-blue-600 text-white"
-                  : "border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-700"
-              }`}
-            >
-              {index + 1}
-            </button>
-          ))}
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            className="px-3 py-1 rounded-md border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-          >
-            {">"}
-          </button>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        limit={PAGE_SIZE}
+        totalRecords={total}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        disabled={loading}
+      />
     </div>
   );
 };

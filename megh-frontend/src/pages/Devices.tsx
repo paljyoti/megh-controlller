@@ -1,9 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Laptop, Search } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Laptop, MapPin, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, getUser, canOnboard } from "../services/api";
 import AssignModal from "../component/AssignModal";
 import ExportButton from "../component/ExportButton";
+import Pagination from "../component/Pagination";
+import LocationModal from "../component/location/LocationModal";
+import { fetchAllPages, useDebouncedValue, usePaginatedQuery } from "../hooks/usePaginatedQuery";
+import type { PagedResponse } from "../hooks/usePaginatedQuery";
 import type { ExportColumn } from "../utils/export";
 
 interface Device {
@@ -19,6 +23,9 @@ interface Device {
   createdAt: string;
   orgs?: { id: string; name: string } | null;
   assignedTo?: { id: string; name: string; email: string } | null;
+  latitude?: number | null;
+  address?: string | null;
+  pincode?: string | null;
 }
 
 const statusStyles: Record<string, string> = {
@@ -27,31 +34,33 @@ const statusStyles: Record<string, string> = {
   unknown: "bg-gray-100 text-gray-700",
 };
 
-const ITEMS_PER_PAGE = 10;
-
 const DevicesPage: React.FC = () => {
   const navigate = useNavigate();
   const user = getUser();
   const [activeTab, setActiveTab] = useState<"devices" | "onboard">("devices");
-  const [devices, setDevices] = useState<Device[]>([]);
   const [onboardDevices, setOnboardDevices] = useState<Device[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [assignModal, setAssignModal] = useState<Device | null>(null);
+  const [locationModal, setLocationModal] = useState<Device | null>(null);
+  const [totalAll, setTotalAll] = useState<number | null>(null);
 
-  const fetchDevices = async () => {
-    setLoading(true);
-    try {
-      const res = await api.getAllDevices();
-      setDevices(res.data.data.devices);
-    } catch {
-      console.error("Failed to fetch devices");
-    } finally {
-      setLoading(false);
-    }
+  // "My Devices" is paginated, searched and filtered on the server (GET /device-location/list);
+  // only the current page is held in memory. Search is debounced so each keystroke is not a request.
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const filters = {
+    search: debouncedSearch,
+    status: statusFilter === "All" ? "" : statusFilter.toLowerCase(),
   };
+  // The tab label shows the unfiltered total, remembered from the last unfiltered response.
+  const fetchPage = (params: Record<string, string | number>) =>
+    api.listMyDevices(params).then((res) => {
+      const paged = res.data.data as PagedResponse<Device>;
+      if (!params.search && !params.status) setTotalAll(paged.pagination.totalRecords);
+      return paged;
+    });
+  const q = usePaginatedQuery<Device>({ fetcher: fetchPage, filters });
+  const paginatedDevices = q.rows;
 
   const fetchOnboard = async () => {
     try {
@@ -63,33 +72,12 @@ const DevicesPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchDevices();
     if (canOnboard()) fetchOnboard();
   }, []);
 
-  const filteredDevices = useMemo(() => {
-    return devices.filter((device) => {
-      const matchesSearch =
-        (device.name || "").toLowerCase().includes(search.toLowerCase()) ||
-        device.serialNumber.toLowerCase().includes(search.toLowerCase()) ||
-        (device.ipAddress || "").includes(search);
-
-      const matchesStatus =
-        statusFilter === "All" ||
-        device.status.toLowerCase() === statusFilter.toLowerCase();
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [devices, search, statusFilter]);
-
-  const totalPages = Math.ceil(filteredDevices.length / ITEMS_PER_PAGE);
-  const paginatedDevices = filteredDevices.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  // Export always covers filteredDevices (every page matching the current search/status
-  // filter), not just paginatedDevices — otherwise the export would silently miss rows.
+  // Export covers every record matching the current search/status filter (fetched from the
+  // server page by page), not just the page on screen — otherwise it would silently miss rows.
+  const fetchAllForExport = () => fetchAllPages<Device>(fetchPage, filters);
   const exportColumns: ExportColumn<Device>[] = [
     { header: "Device", accessor: (d) => d.name || d.serialNumber },
     { header: "Serial Number", accessor: (d) => d.serialNumber },
@@ -105,7 +93,7 @@ const DevicesPage: React.FC = () => {
   ];
 
   const handleAssigned = () => {
-    fetchDevices();
+    q.refetch();
     fetchOnboard();
   };
 
@@ -132,20 +120,14 @@ const DevicesPage: React.FC = () => {
                 type="text"
                 placeholder="Search..."
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
+                onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 pr-3 py-2 w-full sm:w-48 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <div className="flex items-center gap-3">
               <select
                 value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
+                onChange={(e) => setStatusFilter(e.target.value)}
                 className="border rounded-lg px-3 py-2 text-sm"
               >
                 <option>All</option>
@@ -156,7 +138,7 @@ const DevicesPage: React.FC = () => {
                 filename="device-inventory"
                 title="Device Inventory Report"
                 columns={exportColumns}
-                rows={filteredDevices}
+                fetchRows={fetchAllForExport}
               />
             </div>
           </div>
@@ -173,7 +155,7 @@ const DevicesPage: React.FC = () => {
               : "text-gray-500 hover:text-gray-700"
           }`}
         >
-          My Devices ({devices.length})
+          My Devices ({totalAll ?? q.pagination.totalRecords})
         </button>
         {canOnboard() && (
           <button
@@ -189,9 +171,7 @@ const DevicesPage: React.FC = () => {
         )}
       </div>
 
-      {loading ? (
-        <div className="text-center py-10 text-gray-500">Loading...</div>
-      ) : activeTab === "devices" ? (
+      {activeTab === "devices" ? (
         <>
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -208,12 +188,25 @@ const DevicesPage: React.FC = () => {
                   )}
                   <th className="px-6 py-3 text-left">Assigned To</th>
                   <th className="px-6 py-3 text-left">Status</th>
+                  {user?.role !== "USER" && <th className="px-6 py-3 text-left">Location</th>}
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {paginatedDevices.length === 0 ? (
+                {q.loading && paginatedDevices.length === 0 ? (
                   <tr>
-                    <td colSpan={user?.role !== "USER" ? 9 : 8} className="px-6 py-8 text-center text-gray-400">
+                    <td colSpan={user?.role !== "USER" ? 10 : 8} className="px-6 py-8 text-center text-gray-400">
+                      Loading...
+                    </td>
+                  </tr>
+                ) : q.error ? (
+                  <tr>
+                    <td colSpan={user?.role !== "USER" ? 10 : 8} className="px-6 py-8 text-center text-red-500">
+                      {q.error}
+                    </td>
+                  </tr>
+                ) : paginatedDevices.length === 0 ? (
+                  <tr>
+                    <td colSpan={user?.role !== "USER" ? 10 : 8} className="px-6 py-8 text-center text-gray-400">
                       No devices found
                     </td>
                   </tr>
@@ -249,6 +242,25 @@ const DevicesPage: React.FC = () => {
                           {device.status}
                         </span>
                       </td>
+                      {user?.role !== "USER" && (
+                        <td className="px-6 py-4">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLocationModal(device);
+                            }}
+                            title={device.latitude != null ? "Edit location" : "Set location"}
+                            className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md border ${
+                              device.latitude != null
+                                ? "border-green-300 text-green-700 hover:bg-green-50"
+                                : "border-gray-300 text-gray-500 hover:bg-gray-50"
+                            }`}
+                          >
+                            <MapPin size={12} />
+                            {device.latitude != null ? "Edit" : "Set"}
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -256,23 +268,15 @@ const DevicesPage: React.FC = () => {
             </table>
           </div>
 
-          {totalPages > 1 && (
-            <div className="flex flex-wrap justify-end gap-2">
-              {[...Array(totalPages)].map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentPage(index + 1)}
-                  className={`px-3 py-1 rounded-md border ${
-                    currentPage === index + 1
-                      ? "bg-indigo-600 text-white"
-                      : "bg-white hover:bg-gray-100"
-                  }`}
-                >
-                  {index + 1}
-                </button>
-              ))}
-            </div>
-          )}
+          <Pagination
+            page={q.pagination.page}
+            limit={q.limit}
+            totalRecords={q.pagination.totalRecords}
+            totalPages={q.pagination.totalPages}
+            onPageChange={q.setPage}
+            onLimitChange={q.setLimit}
+            disabled={q.loading}
+          />
         </>
       ) : (
         /* Onboard Tab */
@@ -331,6 +335,14 @@ const DevicesPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+      )}
+
+      {locationModal && (
+        <LocationModal
+          device={locationModal}
+          onClose={() => setLocationModal(null)}
+          onSaved={q.refetch}
+        />
       )}
 
       {assignModal && (

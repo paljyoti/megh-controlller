@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, Server, Activity, AlertCircle } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, canSendCommands } from "../services/api";
+import Pagination from "../component/Pagination";
+import { usePaginatedQuery } from "../hooks/usePaginatedQuery";
+import type { PagedResponse } from "../hooks/usePaginatedQuery";
 
 interface Device {
   id: string;
@@ -13,13 +16,24 @@ interface Device {
   assignedTo?: { id: string; name: string; email: string } | null;
 }
 
+interface OrgUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
 interface OrgData {
   id: string;
   name: string;
   createdAt: string;
-  devices: Device[];
-  users: { id: string; name: string; email: string; role: string }[];
   _count: { devices: number; users: number };
+}
+
+interface DeviceSummary {
+  total: number;
+  online: number;
+  offline: number;
 }
 
 const statusStyles: Record<string, string> = {
@@ -32,30 +46,33 @@ const OrganizationDetails = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [org, setOrg] = useState<OrgData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState<DeviceSummary>({ total: 0, online: 0, offline: 0 });
 
-  const fetchOrg = async () => {
-    if (!id) return;
-    try {
-      const res = await api.getOrgDetails(id);
-      setOrg(res.data.data.org);
-    } catch {
-      console.error("Failed to fetch org details");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchOrg();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  // Devices and Users are paginated on the server (GET /orgs/:id/devices-paginated and
+  // /users-paginated). The devices response also carries the org header and whole-org totals,
+  // so only the current page of each table is held in memory. `org` in filters only re-keys the
+  // queries when navigating between organisations (the backend ignores it).
+  const devicesQ = usePaginatedQuery<Device>({
+    fetcher: (params) =>
+      api.getOrgDevicesPaginated(id as string, params).then((res) => {
+        setOrg(res.data.data.org);
+        setSummary(res.data.data.summary);
+        return res.data.data as PagedResponse<Device>;
+      }),
+    filters: { org: id },
+  });
+  const usersQ = usePaginatedQuery<OrgUser>({
+    fetcher: (params) =>
+      api.getOrgUsersPaginated(id as string, params).then((res) => res.data.data as PagedResponse<OrgUser>),
+    filters: { org: id },
+  });
+  const loading = devicesQ.loading && !org;
 
   const handleUnassign = async (deviceId: string) => {
     if (!confirm("Are you sure you want to unassign this device?")) return;
     try {
       await api.unassignDevice(deviceId);
-      fetchOrg();
+      devicesQ.refetch();
     } catch {
       alert("Failed to unassign device");
     }
@@ -84,8 +101,8 @@ const OrganizationDetails = () => {
     );
   }
 
-  const onlineCount = org.devices.filter((d) => d.status === "online").length;
-  const offlineCount = org.devices.length - onlineCount;
+  const onlineCount = summary.online;
+  const offlineCount = summary.offline;
 
   return (
     <div className="p-6 space-y-6">
@@ -119,7 +136,7 @@ const OrganizationDetails = () => {
         <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 flex justify-between">
           <div>
             <p className="text-gray-500 text-sm">Total Devices</p>
-            <h2 className="text-xl font-semibold">{org.devices.length}</h2>
+            <h2 className="text-xl font-semibold">{summary.total}</h2>
           </div>
           <Server className="text-gray-400" />
         </div>
@@ -152,7 +169,11 @@ const OrganizationDetails = () => {
           All network devices in this organization
         </p>
 
-        {org.devices.length === 0 ? (
+        {devicesQ.error ? (
+          <p className="text-red-500 text-center py-8">{devicesQ.error}</p>
+        ) : devicesQ.loading && devicesQ.rows.length === 0 ? (
+          <p className="text-gray-400 text-center py-8">Loading...</p>
+        ) : devicesQ.rows.length === 0 ? (
           <p className="text-gray-400 text-center py-8">
             No devices assigned to this organization
           </p>
@@ -173,7 +194,7 @@ const OrganizationDetails = () => {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {org.devices.map((device) => (
+                {devicesQ.rows.map((device) => (
                   <tr key={device.id} className="hover:bg-gray-50 dark:hover:bg-slate-700">
                     <td
                       className="px-4 py-3 font-medium cursor-pointer text-blue-600 hover:underline"
@@ -214,6 +235,18 @@ const OrganizationDetails = () => {
             </table>
           </div>
         )}
+
+        <div className="mt-4">
+          <Pagination
+            page={devicesQ.pagination.page}
+            limit={devicesQ.limit}
+            totalRecords={devicesQ.pagination.totalRecords}
+            totalPages={devicesQ.pagination.totalPages}
+            onPageChange={devicesQ.setPage}
+            onLimitChange={devicesQ.setLimit}
+            disabled={devicesQ.loading}
+          />
+        </div>
       </div>
 
       {/* Users */}
@@ -223,7 +256,11 @@ const OrganizationDetails = () => {
           Users in this organization
         </p>
 
-        {org.users.length === 0 ? (
+        {usersQ.error ? (
+          <p className="text-red-500 text-center py-8">{usersQ.error}</p>
+        ) : usersQ.loading && usersQ.rows.length === 0 ? (
+          <p className="text-gray-400 text-center py-8">Loading...</p>
+        ) : usersQ.rows.length === 0 ? (
           <p className="text-gray-400 text-center py-8">No users</p>
         ) : (
           <div className="overflow-x-auto">
@@ -236,7 +273,7 @@ const OrganizationDetails = () => {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {org.users.map((u) => (
+                {usersQ.rows.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-slate-700">
                     <td className="px-4 py-3 font-medium">{u.name}</td>
                     <td className="px-4 py-3">{u.email}</td>
@@ -259,6 +296,18 @@ const OrganizationDetails = () => {
             </table>
           </div>
         )}
+
+        <div className="mt-4">
+          <Pagination
+            page={usersQ.pagination.page}
+            limit={usersQ.limit}
+            totalRecords={usersQ.pagination.totalRecords}
+            totalPages={usersQ.pagination.totalPages}
+            onPageChange={usersQ.setPage}
+            onLimitChange={usersQ.setLimit}
+            disabled={usersQ.loading}
+          />
+        </div>
       </div>
     </div>
   );

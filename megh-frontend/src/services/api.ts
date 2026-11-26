@@ -368,6 +368,25 @@ export const api = {
 
   getAllUsers: () => apiClient.get("/user/all"),
 
+  // Server-side paginated lists + device location (shared contract: see docs/PAGINATION.md).
+  // Responses: { data: { data: T[], pagination: { page, limit, totalRecords, totalPages } } }
+  listMyDevices: (params: Record<string, string | number>) =>
+    apiClient.get("/device-location/list", { params }),
+  getUsersPaginated: (params: Record<string, string | number>) =>
+    apiClient.get("/user/paginated", { params }),
+  getOrgsPaginated: (params: Record<string, string | number>) =>
+    apiClient.get("/orgs/paginated", { params }),
+  getOrgDevicesPaginated: (orgId: string, params: Record<string, string | number>) =>
+    apiClient.get(`/orgs/${orgId}/devices-paginated`, { params }),
+  getOrgUsersPaginated: (orgId: string, params: Record<string, string | number>) =>
+    apiClient.get(`/orgs/${orgId}/users-paginated`, { params }),
+  getMapDevices: () => apiClient.get("/device-location/map"),
+  setDeviceLocation: (
+    id: string,
+    body: { method: "address"; address: string } | { method: "pincode"; pincode: string }
+  ) => apiClient.put(`/device-location/${id}`, body),
+  clearDeviceLocation: (id: string) => apiClient.delete(`/device-location/${id}`),
+
   getAllAlarms: (params?: { status?: string; severity?: string; limit?: number; page?: number }) =>
     apiClient.get("/alarm", { params }),
 

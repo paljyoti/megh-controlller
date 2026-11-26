@@ -1,6 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Users, Search, Plus } from "lucide-react";
 import { api, getUser } from "../services/api";
+import Pagination from "../component/Pagination";
+import { useDebouncedValue, usePaginatedQuery } from "../hooks/usePaginatedQuery";
+import type { PagedResponse } from "../hooks/usePaginatedQuery";
 
 type Role = "SUPERADMIN" | "ADMIN" | "USER";
 
@@ -27,8 +30,6 @@ const roleStyles: Record<Role, string> = {
 
 const UsersPage: React.FC = () => {
   const currentUser = getUser();
-  const [users, setUsers] = useState<UserData[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
 
@@ -45,20 +46,13 @@ const UsersPage: React.FC = () => {
   const [createError, setCreateError] = useState("");
   const [createLoading, setCreateLoading] = useState(false);
 
-  const fetchUsers = async () => {
-    try {
-      const res = await api.getAllUsers();
-      setUsers(res.data.data.users);
-    } catch {
-      console.error("Failed to fetch users");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
+  // Server-side pagination, search and role filter (GET /user/paginated).
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const q = usePaginatedQuery<UserData>({
+    fetcher: (params) => api.getUsersPaginated(params).then((res) => res.data.data as PagedResponse<UserData>),
+    filters: { search: debouncedSearch, role: roleFilter === "ALL" ? "" : roleFilter },
+  });
+  const fetchUsers = q.refetch;
 
   const handleOpenCreate = async () => {
     setShowCreate(true);
@@ -108,24 +102,6 @@ const UsersPage: React.FC = () => {
       setCreateLoading(false);
     }
   };
-
-  const filteredUsers = useMemo(() => {
-    return users.filter((user) => {
-      const matchesSearch =
-        user.name.toLowerCase().includes(search.toLowerCase()) ||
-        user.email.toLowerCase().includes(search.toLowerCase());
-      const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
-      return matchesSearch && matchesRole;
-    });
-  }, [users, search, roleFilter]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <p className="text-gray-500">Loading...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="p-3 sm:p-4 md:p-6 min-h-screen">
@@ -191,14 +167,26 @@ const UsersPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {filteredUsers.length === 0 ? (
+            {q.loading && q.rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-8 text-center text-gray-400">
+                  Loading...
+                </td>
+              </tr>
+            ) : q.error ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-8 text-center text-red-500">
+                  {q.error}
+                </td>
+              </tr>
+            ) : q.rows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-6 py-8 text-center text-gray-400">
                   No users found
                 </td>
               </tr>
             ) : (
-              filteredUsers.map((user) => (
+              q.rows.map((user) => (
                 <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-slate-700">
                   <td className="px-6 py-4 font-medium">{user.name}</td>
                   <td className="px-6 py-4 text-gray-600">{user.email}</td>
@@ -220,6 +208,18 @@ const UsersPage: React.FC = () => {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="mt-4">
+        <Pagination
+          page={q.pagination.page}
+          limit={q.limit}
+          totalRecords={q.pagination.totalRecords}
+          totalPages={q.pagination.totalPages}
+          onPageChange={q.setPage}
+          onLimitChange={q.setLimit}
+          disabled={q.loading}
+        />
       </div>
 
       {/* Create User Modal */}

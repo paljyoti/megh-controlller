@@ -20,6 +20,7 @@ const SECTION_IDS = new Set([
   "networkOverview",
   "deviceHealth",
   "recentAlarms",
+  "deviceMap",
 ]);
 
 interface SectionInput {

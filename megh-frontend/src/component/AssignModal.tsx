@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { api, getUser } from "../services/api";
+import { LocationFields } from "./location/LocationModal";
+import { emptyLocation, errorMessage, locationFilled, saveLocation } from "./location/locationUtils";
+import type { LocationValue } from "./location/locationUtils";
 
 interface AssignModalProps {
   isOpen: boolean;
@@ -32,12 +35,16 @@ const AssignModal: React.FC<AssignModalProps> = ({
   const [selectedUser, setSelectedUser] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [location, setLocation] = useState<LocationValue>(emptyLocation());
+  const [assigned, setAssigned] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setSelectedOrg("");
     setSelectedUser("");
     setError("");
+    setLocation(emptyLocation());
+    setAssigned(false);
 
     if (user?.role === "SUPERADMIN") {
       api.getAllOrgs().then((res) => setOrgs(res.data.data.orgs));
@@ -57,16 +64,31 @@ const AssignModal: React.FC<AssignModalProps> = ({
     setLoading(true);
     setError("");
     try {
-      const orgId = user?.role === "SUPERADMIN" ? selectedOrg : undefined;
-      await api.assignDevice(device.id, orgId, selectedUser || undefined);
-      onAssigned();
-      onClose();
+      if (!assigned) {
+        const orgId = user?.role === "SUPERADMIN" ? selectedOrg : undefined;
+        await api.assignDevice(device.id, orgId, selectedUser || undefined);
+        setAssigned(true);
+        onAssigned();
+      }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
       setError(axiosErr.response?.data?.message || "Assignment failed");
-    } finally {
       setLoading(false);
+      return;
     }
+    // Optional location. A lookup failure never undoes the assignment: the device stays assigned
+    // and the user can fix the text here (retry) or skip and set it later from Devices.
+    if (locationFilled(location)) {
+      try {
+        await saveLocation(device.id, location);
+      } catch (err) {
+        setError(`Device assigned, but the location was not saved: ${errorMessage(err, "lookup failed")}`);
+        setLoading(false);
+        return;
+      }
+    }
+    setLoading(false);
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -136,19 +158,26 @@ const AssignModal: React.FC<AssignModalProps> = ({
           </div>
         )}
 
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
+            Device location (Optional)
+          </label>
+          <LocationFields value={location} onChange={setLocation} disabled={loading} />
+        </div>
+
         <div className="flex justify-end gap-3 mt-6">
           <button
             onClick={onClose}
             className="px-4 py-2 text-sm border rounded-lg hover:bg-gray-100"
           >
-            Cancel
+            {assigned ? "Skip location" : "Cancel"}
           </button>
           <button
             onClick={handleAssign}
-            disabled={loading || (user?.role === "SUPERADMIN" && !selectedOrg)}
+            disabled={loading || (!assigned && user?.role === "SUPERADMIN" && !selectedOrg)}
             className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? "Assigning..." : "Assign"}
+            {loading ? "Working..." : assigned ? "Retry location" : "Assign"}
           </button>
         </div>
       </div>

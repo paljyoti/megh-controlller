@@ -146,6 +146,16 @@ model Device {
   stpForwardDelay Int     @default(15) // seconds, 4-30
   stpMaxAge       Int     @default(20) // seconds, 6-40
 
+  // ─── Location (optional) — set via /api/v1/device-location, never by the device itself ───
+  // Switches have no GPS, so coordinates come from a geocoded address or a PIN code.
+  // PIN-code results are an area centroid (locationAccuracy = "approximate").
+  latitude         Float?
+  longitude        Float?
+  address          String?
+  pincode          String?
+  locationSource   String? // "address" | "pincode"
+  locationAccuracy String? // "exact" | "approximate"
+
   telemetry        Telemetry[]
   vlans            Vlan[]
   ports            Port[]

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Responsive, WidthProvider, type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
@@ -23,6 +23,9 @@ import StatCard from "../component/StatCard";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
+// Leaflet is only loaded when the dashboard renders the map, keeping it out of the main bundle.
+const DeviceMap = lazy(() => import("../component/dashboard/DeviceMap"));
+
 // Each dashboard section is one grid item. The default positions below are the Standard layout
 // (12-column grid, rowHeight 50px). A user's saved layout only overrides these positions.
 const DEFAULT_LAYOUT: Layout[] = [
@@ -33,6 +36,7 @@ const DEFAULT_LAYOUT: Layout[] = [
   { i: "networkOverview", x: 0, y: 2, w: 8, h: 4, minW: 3, minH: 3 },
   { i: "deviceHealth", x: 8, y: 2, w: 4, h: 4, minW: 2, minH: 3 },
   { i: "recentAlarms", x: 0, y: 6, w: 12, h: 8, minW: 4, minH: 4 },
+  { i: "deviceMap", x: 0, y: 14, w: 12, h: 10, minW: 4, minH: 6 },
 ];
 
 // Saved as [{ id, layout: { x, y, w, h } }] for the logged-in user. Unknown or missing ids fall
@@ -420,6 +424,21 @@ const Dashboard = () => {
           ))}
         </div>
       </div>
+          )}
+        </div>
+
+        {/* Device Location map */}
+        <div key="deviceMap">
+          {sectionBody(
+            <Suspense
+              fallback={
+                <div className="h-full flex items-center justify-center bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-500">
+                  Loading map...
+                </div>
+              }
+            >
+              <DeviceMap />
+            </Suspense>
           )}
         </div>
       </ResponsiveGridLayout>
