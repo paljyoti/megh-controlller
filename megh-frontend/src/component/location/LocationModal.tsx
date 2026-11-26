@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../../services/api";
-import { errorMessage, locationFilled, saveLocation } from "./locationUtils";
-import type { LocationValue } from "./locationUtils";
+import { errorMessage, findLocation, locationFilled, saveLocation } from "./locationUtils";
+import type { LocationValue, ResolvedLocation } from "./locationUtils";
 
 // Location input shared by the Assign dialog and the "Edit location" dialog.
 // Address OR PIN code — never both mandatory. PIN gives an approximate (area) position only.
@@ -59,6 +59,23 @@ export const LocationFields: React.FC<{
   </div>
 );
 
+// The confirmation box shown between "find" and "save" (used by this dialog and AssignModal).
+export const LocationPreview: React.FC<{ resolved: ResolvedLocation; approximate: boolean }> = ({
+  resolved,
+  approximate,
+}) => (
+  <div className="mt-3 rounded-lg border border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-900/20 p-3 text-sm text-gray-800 dark:text-gray-100">
+    <p className="text-xs font-medium text-green-700 dark:text-green-300 mb-1">
+      Location found — please check it, then confirm. It is not saved yet.
+    </p>
+    <p className="break-words">{resolved.name || "No place name returned"}</p>
+    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+      {resolved.latitude.toFixed(5)}, {resolved.longitude.toFixed(5)}
+      {approximate && " (approximate area)"}
+    </p>
+  </div>
+);
+
 interface LocationModalProps {
   device: {
     id: string;
@@ -81,18 +98,39 @@ const LocationModal: React.FC<LocationModalProps> = ({ device, onClose, onSaved 
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [resolved, setResolved] = useState("");
+  // The looked-up place waiting for the user's confirmation. Nothing is saved while this is shown.
+  const [resolved, setResolved] = useState<ResolvedLocation | null>(null);
 
-  const handleSave = async () => {
+  // Any edit makes the previous lookup stale, so it has to be looked up and confirmed again.
+  const handleChange = (v: LocationValue) => {
+    setValue(v);
+    setResolved(null);
+    setError("");
+  };
+
+  const handleFind = async () => {
     setBusy(true);
     setError("");
-    setResolved("");
+    setResolved(null);
     try {
-      const res = await saveLocation(device.id, value);
-      setResolved(res.data.data.displayName || "");
+      setResolved(await findLocation(device.id, value));
+    } catch (err) {
+      setError(errorMessage(err, "Failed to find location"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (!resolved) return;
+    setBusy(true);
+    setError("");
+    try {
+      await saveLocation(device.id, value, resolved);
       onSaved();
       onClose();
     } catch (err) {
+      setResolved(null);
       setError(errorMessage(err, "Failed to save location"));
     } finally {
       setBusy(false);
@@ -124,9 +162,9 @@ const LocationModal: React.FC<LocationModalProps> = ({ device, onClose, onSaved 
         </p>
 
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {resolved && <p className="text-green-600 text-sm mb-3">{resolved}</p>}
+        <LocationFields value={value} onChange={handleChange} disabled={busy} />
 
-        <LocationFields value={value} onChange={setValue} disabled={busy} />
+        {resolved && <LocationPreview resolved={resolved} approximate={value.method === "pincode"} />}
 
         <div className="flex items-center justify-between gap-3 mt-6">
           {hasLocation ? (
@@ -149,11 +187,11 @@ const LocationModal: React.FC<LocationModalProps> = ({ device, onClose, onSaved 
               Cancel
             </button>
             <button
-              onClick={handleSave}
+              onClick={resolved ? handleConfirm : handleFind}
               disabled={busy || !locationFilled(value)}
               className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
             >
-              {busy ? "Looking up..." : "Save location"}
+              {busy ? (resolved ? "Saving..." : "Looking up...") : resolved ? "Confirm & save" : "Find location"}
             </button>
           </div>
         </div>

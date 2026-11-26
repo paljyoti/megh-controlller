@@ -1,7 +1,7 @@
 // Run: npx tsx --test tests/geocoding.test.ts   (from backend/) — HTTP is mocked, no network.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createGeocoder, GeocodeError, isValidPincode } from "../src/services/geocoding.ts";
+import { cleanAddress, createGeocoder, GeocodeError, isValidPincode } from "../src/services/geocoding.ts";
 
 const jsonRes = (body: unknown, ok = true, status = 200) =>
   ({ ok, status, json: async () => body }) as unknown as Response;
@@ -55,4 +55,19 @@ test("calls are serialised and spaced by minIntervalMs", async () => {
   await Promise.all([g.geocodeAddress("first address here"), g.geocodeAddress("second address here")]);
   assert.equal(starts.length, 2);
   assert.ok(starts[1]! - starts[0]! >= 55, `gap was ${starts[1]! - starts[0]!}ms`);
+});
+
+test("cleanAddress strips control characters and keeps normal address text", () => {
+  assert.equal(cleanAddress("Plot\u0000 12,\u0007 MG\u001b Road\u007f\u0085"), "Plot 12, MG Road");
+  assert.equal(cleanAddress("  Line one\r\n\tLine two  "), "Line one Line two");
+  const kept = "Flat #4/B, \"Sai\" Complex (Near St. Mary's) & Co. - Pune: 411001; क्‍ष नगर, Café";
+  assert.equal(cleanAddress(kept), kept);
+  assert.equal(cleanAddress("\u0000\u0001\u0002"), "");
+});
+
+test("an address made only of control characters is rejected without any lookup", async () => {
+  let called = 0;
+  const g = make(async () => { called += 1; return jsonRes([]); });
+  await assert.rejects(g.geocodeAddress("\u0000\u0000\u0000\u0000\u0000\u0000"), (e: GeocodeError) => e.code === "INVALID_INPUT");
+  assert.equal(called, 0);
 });

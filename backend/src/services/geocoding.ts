@@ -35,8 +35,10 @@ const INDIA = { latMin: 6, latMax: 38, lonMin: 68, lonMax: 98 };
 
 export const isValidPincode = (v: string) => /^[1-9][0-9]{5}$/.test(v);
 
+// Replaces C0/C1 control characters (including NUL, tabs and newlines) with a space and collapses
+// runs of whitespace. Letters in any script, punctuation and zero-width joiners are kept.
 export const cleanAddress = (v: string) =>
-  v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  v.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim();
 
 export const createGeocoder = (opts: GeocoderOptions = {}) => {
   const baseUrl = (opts.baseUrl ?? "https://nominatim.openstreetmap.org").replace(/\/+$/, "");

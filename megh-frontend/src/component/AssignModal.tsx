@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { api, getUser } from "../services/api";
-import { LocationFields } from "./location/LocationModal";
-import { emptyLocation, errorMessage, locationFilled, saveLocation } from "./location/locationUtils";
-import type { LocationValue } from "./location/locationUtils";
+import { LocationFields, LocationPreview } from "./location/LocationModal";
+import { emptyLocation, errorMessage, findLocation, locationFilled, saveLocation } from "./location/locationUtils";
+import type { LocationValue, ResolvedLocation } from "./location/locationUtils";
 
 interface AssignModalProps {
   isOpen: boolean;
@@ -37,6 +37,13 @@ const AssignModal: React.FC<AssignModalProps> = ({
   const [error, setError] = useState("");
   const [location, setLocation] = useState<LocationValue>(emptyLocation());
   const [assigned, setAssigned] = useState(false);
+  const [resolved, setResolved] = useState<ResolvedLocation | null>(null);
+
+  // Any edit makes the previous lookup stale, so it has to be looked up and confirmed again.
+  const handleLocationChange = (v: LocationValue) => {
+    setLocation(v);
+    setResolved(null);
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,6 +52,7 @@ const AssignModal: React.FC<AssignModalProps> = ({
     setError("");
     setLocation(emptyLocation());
     setAssigned(false);
+    setResolved(null);
 
     if (user?.role === "SUPERADMIN") {
       api.getAllOrgs().then((res) => setOrgs(res.data.data.orgs));
@@ -76,13 +84,26 @@ const AssignModal: React.FC<AssignModalProps> = ({
       setLoading(false);
       return;
     }
-    // Optional location. A lookup failure never undoes the assignment: the device stays assigned
-    // and the user can fix the text here (retry) or skip and set it later from Devices.
+    // Optional location, in two steps: first look it up and show it, then save only when the user
+    // clicks "Confirm & save". The lookup runs after assignment because an ADMIN may only set the
+    // location of a device that already belongs to their organisation. A failure never undoes the
+    // assignment: the user can fix the text and retry, or skip and set it later from Devices.
     if (locationFilled(location)) {
+      if (!resolved) {
+        try {
+          setResolved(await findLocation(device.id, location));
+        } catch (err) {
+          setError(`Device assigned, but the location was not found: ${errorMessage(err, "lookup failed")}`);
+        }
+        setLoading(false);
+        return;
+      }
       try {
-        await saveLocation(device.id, location);
+        await saveLocation(device.id, location, resolved);
+        onAssigned(); // refresh the list so it shows the saved location
       } catch (err) {
-        setError(`Device assigned, but the location was not saved: ${errorMessage(err, "lookup failed")}`);
+        setResolved(null);
+        setError(`Device assigned, but the location was not saved: ${errorMessage(err, "save failed")}`);
         setLoading(false);
         return;
       }
@@ -162,7 +183,13 @@ const AssignModal: React.FC<AssignModalProps> = ({
           <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
             Device location (Optional)
           </label>
-          <LocationFields value={location} onChange={setLocation} disabled={loading} />
+          <LocationFields value={location} onChange={handleLocationChange} disabled={loading} />
+          {assigned && resolved && (
+            <>
+              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">Device assigned.</p>
+              <LocationPreview resolved={resolved} approximate={location.method === "pincode"} />
+            </>
+          )}
         </div>
 
         <div className="flex justify-end gap-3 mt-6">
@@ -177,7 +204,13 @@ const AssignModal: React.FC<AssignModalProps> = ({
             disabled={loading || (!assigned && user?.role === "SUPERADMIN" && !selectedOrg)}
             className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? "Working..." : assigned ? "Retry location" : "Assign"}
+            {loading
+              ? resolved ? "Saving..." : "Working..."
+              : !assigned
+                ? "Assign"
+                : !locationFilled(location)
+                  ? "Close"
+                  : resolved ? "Confirm & save" : "Find location"}
           </button>
         </div>
       </div>

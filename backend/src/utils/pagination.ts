@@ -5,6 +5,9 @@
 
 export const DEFAULT_PAGE_SIZE = 10;
 export const MAX_PAGE_SIZE = 100;
+// Upper bound for `page`. Keeps skip = (page - 1) * limit (at most ~1e8) well inside the integer
+// range the database layer accepts, so an absurd ?page= returns an empty page instead of an error.
+export const MAX_PAGE = 1_000_000;
 
 export interface PageParams {
   page: number;
@@ -19,10 +22,10 @@ export interface PaginationMeta {
   totalPages: number;
 }
 
-const toInt = (v: unknown): number => {
-  const n = Number.parseInt(String(v ?? ""), 10);
-  return Number.isFinite(n) ? n : NaN;
-};
+// Only plain strings/numbers count; arrays or objects (?page=1&page=2) fall back to the default.
+// A digit string too long for a number parses to Infinity, which the clamps below bound.
+const toInt = (v: unknown): number =>
+  typeof v === "string" || typeof v === "number" ? Number.parseInt(String(v), 10) : NaN;
 
 export const parsePagination = (
   query: Record<string, unknown>,
@@ -33,7 +36,7 @@ export const parsePagination = (
   const rawLimit = toInt(query.limit);
   const limit = Number.isNaN(rawLimit) ? defaultLimit : Math.min(Math.max(rawLimit, 1), maxLimit);
   const rawPage = toInt(query.page);
-  const page = Number.isNaN(rawPage) ? 1 : Math.max(rawPage, 1);
+  const page = Number.isNaN(rawPage) ? 1 : Math.min(Math.max(rawPage, 1), MAX_PAGE);
   return { page, limit, skip: (page - 1) * limit };
 };
 

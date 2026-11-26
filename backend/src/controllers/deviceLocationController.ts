@@ -6,7 +6,7 @@ import ApiError from "../utils/ApiError.js";
 import { asyncHandlers } from "../utils/asyncHandler.js";
 import type { newReq } from "../schema/types.js";
 import { buildPagination, cleanSearch, parsePagination, parseSort } from "../utils/pagination.js";
-import { GeocodeError, geocoder, isValidPincode } from "../services/geocoding.js";
+import { GeocodeError, cleanAddress, geocoder, isValidPincode } from "../services/geocoding.js";
 
 // Same device scoping as deviceController.getAllDevices ("My Devices"): onboarded devices only;
 // ADMIN -> own organisation; USER -> devices assigned to them.
@@ -135,9 +135,18 @@ const locationSelect = {
 } as const;
 
 // PUT /api/v1/device-location/:id   body: { method: "address", address } | { method: "pincode", pincode }
+// Optional: `preview: true` looks the location up and returns it WITHOUT saving, so the user can
+// confirm the resolved place. `expected: { latitude, longitude }` (the previewed point) makes the
+// save fail with 409 if the lookup now resolves somewhere else, so only a confirmed point is stored.
 export const setDeviceLocation = asyncHandlers(async (req: newReq, res: Response) => {
   const device = await loadWritableDevice(req);
-  const body = (req.body ?? {}) as { method?: unknown; address?: unknown; pincode?: unknown };
+  const body = (req.body ?? {}) as {
+    method?: unknown;
+    address?: unknown;
+    pincode?: unknown;
+    preview?: unknown;
+    expected?: unknown;
+  };
 
   let data: Prisma.DeviceUpdateInput;
   let displayName = "";
@@ -149,7 +158,7 @@ export const setDeviceLocation = asyncHandlers(async (req: newReq, res: Response
       data = {
         latitude: r.latitude,
         longitude: r.longitude,
-        address: body.address.replace(/\s+/g, " ").trim(),
+        address: cleanAddress(body.address),
         pincode: null,
         locationSource: "address",
         locationAccuracy: "exact",
@@ -176,6 +185,19 @@ export const setDeviceLocation = asyncHandlers(async (req: newReq, res: Response
       throw new ApiError(status, err.message);
     }
     throw err;
+  }
+
+  if (body.preview === true) {
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { preview: true, location: data, displayName }, "Location found — not saved yet"));
+  }
+
+  if (body.expected !== undefined) {
+    const expected = (body.expected ?? {}) as { latitude?: unknown; longitude?: unknown };
+    const same = (a: unknown, b: unknown) => typeof a === "number" && Math.abs(a - Number(b)) < 1e-6;
+    if (!same(expected.latitude, data.latitude) || !same(expected.longitude, data.longitude))
+      throw new ApiError(409, "The location lookup returned a different result. Find the location again and confirm it.");
   }
 
   const updated = await prisma.device.update({ where: { id: device.id }, data, select: locationSelect });

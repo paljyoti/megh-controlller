@@ -383,7 +383,10 @@ export const api = {
   getMapDevices: () => apiClient.get("/device-location/map"),
   setDeviceLocation: (
     id: string,
-    body: { method: "address"; address: string } | { method: "pincode"; pincode: string }
+    body: ({ method: "address"; address: string } | { method: "pincode"; pincode: string }) & {
+      preview?: boolean; // look up only, do not save
+      expected?: { latitude: number; longitude: number }; // save only if it still resolves here
+    }
   ) => apiClient.put(`/device-location/${id}`, body),
   clearDeviceLocation: (id: string) => apiClient.delete(`/device-location/${id}`),
 
