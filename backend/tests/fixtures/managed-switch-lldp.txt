@@ -1,0 +1,68 @@
+SWITCH#show lldp neighbors
+Interface Name      : gigabitEthernet0/1
+Neighbor            : 08-DF-CB-00-03-72
+    System Name         : Switch
+    System Description  : Systrome(tm) SE228C Software, Version 2.1.1B
+Serial: S24404070, Copyright by Systrome Networks
+Compiled: 2014-3-24 10:2:48 by SYS
+    Port Description    : FastEthernet0/12
+    TTL                 : 120
+    System Capabilities : L2 Switching
+    Interface Subtype   : 2
+    Interface Number    : 16
+    OID Number          :
+    Management IP Address: 172.16.0.80
+
+    Mandatory TLVs :
+      CHASSIS ID TYPE :
+       Chassis MAC Address: 08df.cb00.0362
+      PORT ID TYPE :
+       LOCALLY ASSIGNED : Fas0/12
+    8021 ORIGIN SPECIFIC TLV
+     Port Vlan id  :1
+     PP Vlan id    :1
+     Remote VLANs Configured  :
+           VLAN ID: 1  VLAN Name: Default
+     Remote Protocols Advertised  :
+     Remote VID Usage Digest  : 0
+     Remote Management Vlan   : 0
+     Link Aggregation Status  : Disabled
+     Link Aggregation Port ID : 0
+    8023 ORIGIN SPECIFIC TLV
+     AutoNego Support     :  Supported
+     AutoNego Capability  : 3084
+     Operational MAU Type : 16
+     Max Frame Size       : 1500
+
+Neighbor            : 5C-CC-FF-1B-2D-6C
+    System Name         :
+    System Description  : TR-MS2910-P
+    Port Description    : gigabitEthernet0/8
+    TTL                 : 121
+    System Capabilities : L2 Switching
+    Interface Subtype   : 2
+    Interface Number    : 2001
+    OID Number          :
+    Management IP Address: 172.16.0.139
+
+    Mandatory TLVs :
+      CHASSIS ID TYPE :
+       Chassis MAC Address: 5ccc.ff1b.2d6c
+      PORT ID TYPE :
+       INTERFACE NAME : gigabitEthernet0/8
+    8021 ORIGIN SPECIFIC TLV
+     Port Vlan id  :1
+     PP Vlan id    :0
+     Remote VLANs Configured  :
+           VLAN ID: 1  VLAN Name: default
+     Remote Protocols Advertised  :
+       Rapid Spanning Tree Protocol
+     Remote VID Usage Digest  : 0
+     Remote Management Vlan   : 0
+     Link Aggregation Status  : Disabled
+     Link Aggregation Port ID : 0
+    8023 ORIGIN SPECIFIC TLV
+     AutoNego Support     :  Supported
+     AutoNego Capability  : 7
+     Operational MAU Type : 20
+     Max Frame Size       : 1500

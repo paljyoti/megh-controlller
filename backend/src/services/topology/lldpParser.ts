@@ -44,6 +44,31 @@ const field = (block: string, label: string): string | null => {
   return value ? value : null;
 };
 
+// One "Interface Name" section can list SEVERAL neighbours (confirmed live on the "Managed
+// Ethernet Switch": one gigabitEthernet0/1 header followed by two "Neighbor :" entries, i.e. two
+// switches reachable behind one port). Each "Neighbor :" entry becomes its own row, all sharing
+// the section's localPort. A section with no "Neighbor :" line keeps the old behaviour (the whole
+// section is parsed as one row), so previously supported output formats are unaffected.
+const toRow = (localPort: string, entry: string): LldpNeighborRow => {
+  // Prefer the dot-notation "Chassis MAC Address" TLV; fall back to the dash-separated
+  // "Neighbor" summary line if that TLV is missing from a given vendor's output.
+  const chassisDot = field(entry, "Chassis MAC Address");
+  const chassisDash = field(entry, "Neighbor");
+  const remoteChassisId = normalizeMac(chassisDot ?? chassisDash ?? "");
+
+  const ttlRaw = field(entry, "TTL");
+
+  return {
+    localPort,
+    remoteChassisId,
+    remoteSystemName: field(entry, "System Name"),
+    remotePort: field(entry, "Port Description") ?? field(entry, "LOCALLY ASSIGNED"),
+    remoteMgmtIp: field(entry, "Management IP Address"),
+    remoteDescription: field(entry, "System Description"),
+    ttlSeconds: parseTtl(ttlRaw),
+  };
+};
+
 export const parseLldpNeighbors = (text: string): LldpNeighborRow[] => {
   const blocks = text
     .split(/(?=^[ \t]*Interface Name[ \t]*:)/m)
@@ -55,23 +80,12 @@ export const parseLldpNeighbors = (text: string): LldpNeighborRow[] => {
     const localPort = field(block, "Interface Name");
     if (!localPort) continue; // command echo / "no neighbours" text, not a real entry
 
-    // Prefer the dot-notation "Chassis MAC Address" TLV; fall back to the dash-separated
-    // "Neighbor" summary line if that TLV is missing from a given vendor's output.
-    const chassisDot = field(block, "Chassis MAC Address");
-    const chassisDash = field(block, "Neighbor");
-    const remoteChassisId = normalizeMac(chassisDot ?? chassisDash ?? "");
+    const entries = block
+      .split(/(?=^[ \t]*Neighbor[ \t]*:)/m)
+      .map((e) => e.trim())
+      .filter((e) => /^[ \t]*Neighbor[ \t]*:/.test(e));
 
-    const ttlRaw = field(block, "TTL");
-
-    rows.push({
-      localPort,
-      remoteChassisId,
-      remoteSystemName: field(block, "System Name"),
-      remotePort: field(block, "Port Description") ?? field(block, "LOCALLY ASSIGNED"),
-      remoteMgmtIp: field(block, "Management IP Address"),
-      remoteDescription: field(block, "System Description"),
-      ttlSeconds: parseTtl(ttlRaw),
-    });
+    for (const entry of entries.length ? entries : [block]) rows.push(toRow(localPort, entry));
   }
   return rows;
 };

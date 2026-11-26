@@ -525,8 +525,12 @@ model Neighbor {
   // Neighbour's own advertised LLDP TTL (seconds) from its most recent report — lets the
   // poller size a per-neighbour stale grace period instead of one fixed constant for everyone.
   ttlSeconds       Int?
+  // Deterministic, non-null identity of the neighbour on this port ("mac:…" / "ip:…" /
+  // "sn:…|rp:…" / "none") so one local port can hold several neighbours. Rules and limits:
+  // services/topology/neighborSync.ts.
+  neighborKey      String
   firstSeen        DateTime @default(now())
   lastSeen         DateTime @default(now())
 
-  @@unique([deviceId, localPort])
+  @@unique([deviceId, localPort, neighborKey])
 }

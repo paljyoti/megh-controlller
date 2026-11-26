@@ -1,8 +1,10 @@
 import prisma from "../../db/client.js";
 import { getDeviceCommands, getDeviceCapabilities } from "../../commands/deviceCommands.js";
 import { runDeviceCommand, CommandTimeoutError } from "../deviceCommand.js";
-import { parseMacTable, normalizeMac } from "./macTableParser.js";
+import { parseMacTable } from "./macTableParser.js";
 import { parseLldpNeighbors } from "./lldpParser.js";
+import { syncDeviceNeighbors } from "./neighborPersist.js";
+import { createKeyedMutex } from "./keyedMutex.js";
 
 /*
   Periodically refreshes each online switch's MAC table snapshot (MacEntry) by sending the
@@ -83,11 +85,18 @@ export const refreshDeviceMacTable = async (device: {
   return { rows: rows.length };
 };
 
+// One LLDP refresh per switch at a time. The background poller (pollAllDevicesLldp) and the manual
+// refresh endpoint (topologyController) both call refreshDeviceLldpNeighbors, so the lock lives
+// there. Without it, a refresh could read a neighbour as stale while a concurrent refresh was
+// re-seeing it, then delete the freshly updated row by id. Same-device calls queue (a manual
+// refresh waits, it is never skipped); different devices do not block each other.
+const lldpRefreshLock = createKeyedMutex();
+
 // Sends the READ-ONLY "show lldp neighbors" command (one request covers every interface) and
 // upserts the results into Neighbor. Matches each discovered neighbour to a managed Device by
 // chassis MAC or management IP ONLY — never by system name, which is routinely a generic
 // string like "Switch" and can't reliably identify a specific device.
-export const refreshDeviceLldpNeighbors = async (device: {
+const refreshDeviceLldpNeighborsUnlocked = async (device: {
   id: string;
   serialNumber: string;
   model: string;
@@ -125,68 +134,21 @@ export const refreshDeviceLldpNeighbors = async (device: {
     where: { OR: [{ macAddress: { not: null } }, { ipAddress: { not: null } }] },
     select: { id: true, macAddress: true, ipAddress: true },
   });
-  const byMac = new Map(
-    managedDevices
-      .map((d) => [d.macAddress ? normalizeMac(d.macAddress) : null, d.id] as const)
-      .filter((e): e is [string, string] => e[0] !== null),
-  );
-  const byIp = new Map(
-    managedDevices
-      .map((d) => [d.ipAddress, d.id] as const)
-      .filter((e): e is [string, string] => e[0] !== null),
-  );
 
-  // Upsert in a single transaction so a reader never sees a half-refreshed set of neighbours.
-  await prisma.$transaction(
-    rows.map((r) => {
-      const remoteDeviceId =
-        (r.remoteChassisId ? byMac.get(r.remoteChassisId) : undefined) ??
-        (r.remoteMgmtIp ? byIp.get(r.remoteMgmtIp) : undefined) ??
-        null;
-      const shared = {
-        remoteChassisId: r.remoteChassisId,
-        remoteSystemName: r.remoteSystemName,
-        remotePort: r.remotePort,
-        remoteMgmtIp: r.remoteMgmtIp,
-        remoteDescription: r.remoteDescription,
-        remoteDeviceId,
-        ttlSeconds: r.ttlSeconds,
-        lastSeen: now,
-      };
-      return prisma.neighbor.upsert({
-        where: { deviceId_localPort: { deviceId: device.id, localPort: r.localPort } },
-        create: { deviceId: device.id, localPort: r.localPort, firstSeen: now, ...shared },
-        update: shared,
-      });
-    }),
-  );
-
-  // Stale handling: a port this device no longer reports a neighbour on is only dropped once
-  // it's outlived BOTH its own last-advertised TTL (with a safety multiplier) AND the floor
-  // above — so one missed cycle, or a short-TTL neighbour blinking once, is never enough.
-  // Rows for OTHER devices are untouched, and if this call throws before reaching here (failed
-  // poll), nothing below ever runs — a failed/timed-out poll deletes nothing.
-  const reportedPorts = new Set(rows.map((r) => r.localPort));
-  const existing = await prisma.neighbor.findMany({
-    where: { deviceId: device.id },
-    select: { localPort: true, lastSeen: true, ttlSeconds: true },
-  });
-  const staleLocalPorts = existing
-    .filter((n) => !reportedPorts.has(n.localPort))
-    .filter((n) => {
-      const ageMs = now.getTime() - n.lastSeen.getTime();
-      const ttlGraceMs = n.ttlSeconds ? n.ttlSeconds * 1000 * 3 : 0;
-      return ageMs > Math.max(LLDP_MIN_STALE_MS, ttlGraceMs);
-    })
-    .map((n) => n.localPort);
-  if (staleLocalPorts.length) {
-    await prisma.neighbor.deleteMany({
-      where: { deviceId: device.id, localPort: { in: staleLocalPorts } },
-    });
-  }
-
-  return { rows: rows.length };
+  // All DB work for this refresh — upserts and per-neighbour stale deletes — happens inside ONE
+  // transaction in neighborPersist.ts, so a failure can't leave a partially refreshed set. If the
+  // poll itself failed or timed out we threw above and never get here, so nothing is deleted.
+  return syncDeviceNeighbors(prisma, device, rows, managedDevices, now, LLDP_MIN_STALE_MS);
 };
+
+// The whole operation — device command, parsing, managed-device lookup and persistence — runs
+// under the per-device lock; it is released on success, timeout, command/parse/database failure.
+export const refreshDeviceLldpNeighbors = (device: {
+  id: string;
+  serialNumber: string;
+  model: string;
+}): Promise<{ rows: number }> =>
+  lldpRefreshLock.run(device.id, () => refreshDeviceLldpNeighborsUnlocked(device));
 
 // One pass over every online, onboarded switch that's verified to support LLDP (registry.ts
 // capability flag) — unverified models are skipped rather than spammed with a command that

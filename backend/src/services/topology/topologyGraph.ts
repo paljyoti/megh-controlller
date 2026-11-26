@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../../db/client.js";
 import { macOui, macToColon, normalizeMac } from "./macTableParser.js";
+import { collectLldpEdges } from "./lldpEdges.js";
 
 /*
   Builds the { nodes, edges } graph the Topology page renders, from data the platform
@@ -129,7 +130,10 @@ export const buildTopology = async (deviceWhere: Prisma.DeviceWhereInput): Promi
       macEntries: {
         select: { port: true, mac: true, vlanId: true, learnedAt: true, lastSeen: true },
       },
-      neighbors: { select: { localPort: true, remotePort: true, remoteDeviceId: true } },
+      neighbors: {
+        select: { localPort: true, neighborKey: true, remotePort: true, remoteDeviceId: true },
+        orderBy: [{ localPort: "asc" }, { neighborKey: "asc" }],
+      },
     },
     orderBy: { name: "asc" },
   });
@@ -172,7 +176,6 @@ export const buildTopology = async (deviceWhere: Prisma.DeviceWhereInput): Promi
 
   // Avoid drawing A→B and B→A twice when both switches see each other.
   const linkedPairs = new Set<string>();
-  const pairKey = (a: string, b: string) => [a, b].sort().join("|");
 
   let macTableUpdatedAt: Date | null = null;
 
@@ -181,27 +184,10 @@ export const buildTopology = async (deviceWhere: Prisma.DeviceWhereInput): Promi
     const statFor = (port: string): PortStat =>
       portStats.get(port) ?? { status: "unknown", rxBps: null, txBps: null };
 
-    // Confirmed LLDP links first — they take precedence over MAC inference for that port.
-    const lldpPorts = new Set<string>();
-    for (const n of d.neighbors) {
-      if (!n.remoteDeviceId || !nodeIds.has(n.remoteDeviceId)) continue;
-      lldpPorts.add(n.localPort);
-      const key = pairKey(d.id, n.remoteDeviceId);
-      if (linkedPairs.has(key)) continue;
-      linkedPairs.add(key);
-      const s = statFor(n.localPort);
-      edges.push({
-        id: `lldp:${d.id}:${n.localPort}`,
-        source: d.id,
-        target: n.remoteDeviceId,
-        sourcePort: n.localPort,
-        targetPort: n.remotePort,
-        status: s.status,
-        rxBps: s.rxBps,
-        txBps: s.txBps,
-        via: "lldp",
-      });
-    }
+    // Confirmed LLDP links first — they take precedence over MAC inference for that port. A port
+    // can carry several LLDP neighbours; see lldpEdges.ts for the dedupe rules.
+    const { edges: lldpEdges, lldpPorts } = collectLldpEdges(d.id, d.neighbors, nodeIds, linkedPairs, statFor);
+    edges.push(...lldpEdges);
 
     // Group MAC entries by port.
     const byPort = new Map<string, typeof d.macEntries>();
