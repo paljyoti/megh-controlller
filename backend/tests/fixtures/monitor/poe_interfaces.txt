@@ -1,0 +1,10 @@
+Interface   type    enable  status  reason      class  icut(mA) power(W) 
+------------------------------------------------------------------------
+GiE0/1      AT      YES     OFF     --          -      --       --       
+GiE0/2      AT      YES     OFF     --          -      --       --       
+GiE0/3      AT      YES     OFF     --          -      --       --       
+GiE0/4      AT      YES     OFF     --          -      --       --       
+GiE0/5      AT      YES     OFF     --          -      --       --       
+GiE0/6      AT      YES     OFF     --          -      --       --       
+GiE0/7      AT      YES     OFF     --          -      --       --       
+GiE0/8      AT      YES     OFF     --          -      --       --       

@@ -1,0 +1,12 @@
+Interface Octets Rx           Packets Rx        Octets Tx           Packets Tx        Packets Err   
+GiE0/1    0                   0                 0                   0                 0             
+GiE0/2    0                   0                 0                   0                 0             
+GiE0/3    0                   0                 0                   0                 0             
+GiE0/4    0                   0                 0                   0                 0             
+GiE0/5    0                   0                 0                   0                 0             
+GiE0/6    0                   0                 0                   0                 0             
+GiE0/7    58924992            920703            9392510             48415             0             
+GiE0/8    795606287           3980924           87900455            433107            0             
+TeE0/9    0                   0                 0                   0                 0             
+TeE0/10   0                   0                 0                   0                 0             
+po1       0                   0                 0                   0                 0             

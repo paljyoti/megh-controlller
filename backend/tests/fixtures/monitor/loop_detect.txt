@@ -1,0 +1,4 @@
+  Global configuration:
+  Loop-detect State           : Disabled
+  Loop-detect Interval        : 5
+  Loop-detect Trap            : Disabled

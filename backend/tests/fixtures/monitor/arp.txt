@@ -1,0 +1,7 @@
+Address                 HWaddress               Interface               Type 
+172.16.0.153            48f1.7fc0.ea81          vlan1                   Dynamic  
+172.16.0.63             000c.291c.314b          vlan1                   Dynamic  
+172.16.0.184            68ec.c5af.2b75          vlan1                   Dynamic  
+172.16.0.1              ccd8.1f48.b641          vlan1                   Dynamic  
+172.16.0.80             08df.cb00.0362          vlan1                   Dynamic  
+172.16.0.23             5254.00a7.ca72          vlan1                   Dynamic  

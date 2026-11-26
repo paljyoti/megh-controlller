@@ -1,0 +1,13 @@
+Interface    Input Rate    Input  Rate     Output  Rate    Output Rate
+             (bits/sec)   (packets/sec)     (bits/sec)    (packets/sec)
+GiE0/1       0             0               0               0               
+GiE0/2       0             0               0               0               
+GiE0/3       0             0               0               0               
+GiE0/4       0             0               0               0               
+GiE0/5       0             0               0               0               
+GiE0/6       0             0               0               0               
+GiE0/7       272           0               96              0               
+GiE0/8       3344          1               168             0               
+TeE0/9       0             0               0               0               
+TeE0/10      0             0               0               0               
+po1          0             0               0               0               

@@ -1,0 +1,36 @@
+
+Codes: ETH - Ethernet, LB - Loopback , AGG - Aggregate , MLAG - MLAG Aggregate
+       FR - Frame Relay, TUN -Tunnel, PBB - PBB Logical Port, VP - Virtual Port 
+       CVP - Channelized Virtual Port, METH - Management Ethernet, UNK- Unknown 
+       ED - ErrDisabled, PD - Protocol Down, AD - Admin Down , NA - Not Applicable
+       NOM - No operational members , PVID - Port Vlan-id
+
+--------------------------------------------------------------------------------
+Ethernet   Type     Status  Reason  Speed  Duplex  Flowcontrol  Autoneg  Port
+Interface                                                                Ch # 
+--------------------------------------------------------------------------------
+GiE0/1     Copper   down    PD      --      --      --           --      (P)1    
+GiE0/2     Copper   down    PD      --      --      --           --      (P)1    
+GiE0/3     Copper   down    PD      --      --      --           --      (P)1    
+GiE0/4     Copper   down    PD      --      --      --           --      (P)1    
+GiE0/5     Copper   down    PD      --      --      --           --      --      
+GiE0/6     Copper   down    PD      --      --      --           --      --      
+GiE0/7     Copper   up      none    100M    FULL    OFF          ON      --      
+GiE0/8     Copper   up      none    100M    FULL    OFF          ON      --      
+TeE0/9     Fiber    down    PD      --      --      --           --      --      
+TeE0/10    Fiber    down    PD      --      --      --           --      --      
+
+
+--------------------------------------------------------------------------------
+Port-channel  Type  PVID  Mode              Status   Reason  Speed
+Interface
+--------------------------------------------------------------------------------
+po1           AGG   1     access            down     PD      0
+
+
+--------------------------------------------------------------------------------
+Interface    Status   Reason
+--------------------------------------------------------------------------------
+vlan1        up       --
+vlan15       down     PD
+vlan100      up       --

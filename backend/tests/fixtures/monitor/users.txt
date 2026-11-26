@@ -1,0 +1,1 @@
+Type        Line    User                             Privilege   Idle         Host        

@@ -1,0 +1,2 @@
+interface  vlan  IP-address      Mac-address    Lease    Type         
+---------------------------------------------------------------------

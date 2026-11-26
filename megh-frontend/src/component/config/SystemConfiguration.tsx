@@ -26,7 +26,12 @@ const extractErrorMessage = (err: unknown, fallback: string) => {
   return message || fallback;
 };
 
-const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
+// Which blocks of this page to show. Omitted = everything (the original behaviour). Used by the
+// Maintenance menu to show System Configuration / Time Management / IP Management separately.
+export type SystemSectionKey = "identity" | "time" | "access" | "mgmtIp" | "reboot";
+
+const SystemConfiguration = ({ deviceId, sections }: { deviceId?: string; sections?: SystemSectionKey[] }) => {
+  const show = (key: SystemSectionKey) => !sections || sections.includes(key);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -215,7 +220,7 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
         <p className="text-gray-400 dark:text-gray-500 text-sm">Loading...</p>
       ) : (
         <>
-          {settings && !settings.configSaved && (
+          {show("reboot") && settings && !settings.configSaved && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-300">
               <AlertTriangle size={15} className="shrink-0" />
               There are changes made from this System page that haven't been saved with{" "}
@@ -224,6 +229,7 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
             </div>
           )}
 
+          {show("identity") && (
           <section>
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Identity</h3>
             <div className="grid grid-cols-[140px_1fr_auto] gap-x-3 gap-y-3 items-center">
@@ -243,7 +249,9 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
               </button>
             </div>
           </section>
+          )}
 
+          {show("time") && (
           <section>
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Date &amp; Time</h3>
             <div className="grid grid-cols-[140px_1fr_auto] gap-x-3 gap-y-3 items-center">
@@ -280,7 +288,9 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
               </button>
             </div>
           </section>
+          )}
 
+          {show("access") && (
           <section>
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Management Access</h3>
             <div className="grid grid-cols-[140px_1fr_auto] gap-x-3 gap-y-3 items-center">
@@ -332,7 +342,9 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
               </button>
             </div>
           </section>
+          )}
 
+          {show("mgmtIp") && (
           <section>
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Management IP</h3>
             <div className="flex items-start gap-2 mb-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
@@ -441,7 +453,9 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
               </button>
             </div>
           </section>
+          )}
 
+          {show("reboot") && (
           <section>
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Configuration &amp; Reboot</h3>
 
@@ -501,6 +515,7 @@ const SystemConfiguration = ({ deviceId }: { deviceId?: string }) => {
               </label>
             </div>
           </section>
+          )}
         </>
       )}
     </div>

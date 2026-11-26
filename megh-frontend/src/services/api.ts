@@ -332,6 +332,12 @@ export const api = {
 
   // TR models only — commands.stp is undefined on models without it (e.g. AC5); the GET
   // response's `supported` field reflects this before you try any of the PATCH endpoints.
+  // Port Mirroring / ERPS / 802.1X / MAC-auth / RADIUS / IP Source Guard (Configuration page)
+  getConfigExtra: (id: string, section: string, params?: Record<string, string | number>) =>
+    apiClient.get(`/device/${id}/config-extra/${section}`, { params }),
+  runConfigExtra: (id: string, feature: string, action: string, body: Record<string, unknown>) =>
+    apiClient.post(`/device/${id}/config-extra/${feature}/${action}`, body),
+
   getStpSettings: (id: string) => apiClient.get(`/device/${id}/stp`),
 
   updateStpMode: (id: string, mode: "stp" | "rstp" | "mstp") =>

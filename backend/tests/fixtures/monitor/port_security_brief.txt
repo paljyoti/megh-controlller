@@ -1,0 +1,10 @@
+interface   mac-address     mac-address     violation   violation   
+              maxinum          count          count       action    
+-----------------------------------------------------------------
+GiE0/5      1               0               0           restrict    
+GiE0/6      1               0               0           restrict    
+GiE0/7      1               0               0           restrict    
+GiE0/8      1               0               0           restrict    
+TeE0/9      1               0               0           restrict    
+TeE0/10     1               0               0           restrict    
+po1         1               0               0           restrict    

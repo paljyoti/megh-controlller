@@ -1,0 +1,11 @@
+
+Ip dhcp snooping                     : Disabled
+No ip dhcp snooping vlan             :
+Verify mac-address                   : Disabled
+Verify giaddr                        : Disabled
+Information option-82                : No
+database write-delay                 : 0 seconds
+
+Interface   Trusted         Rate limit (pps)  
+----------------------------------------------------------
+

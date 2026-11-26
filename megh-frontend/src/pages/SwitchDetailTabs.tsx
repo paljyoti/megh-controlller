@@ -1,36 +1,34 @@
 import { useState } from "react";
-import { Settings, FileBarChart } from "lucide-react";
+import { Settings, FileBarChart, Activity, SlidersHorizontal, Wrench, Stethoscope } from "lucide-react";
 import type { TelemetryData } from "../types/device";
-import DeviceInfoTab from "../component/DeviceInfoTab";
-import PortInfoTab from "../component/PortInfoTab";
-import MacAddressTableTab from "../component/MacAddressTableTab";
-import ProtocolStatusTab from "../component/ProtocolStatusTab";
-import DeviceLogTab from "../component/DeviceLogTab";
 import ConfigurationTab from "../component/config/ConfigurationTab";
+import AdvancedTab from "../component/advanced/AdvancedTab";
+import MaintenanceTab from "../component/maintenance/MaintenanceTab";
+import DiagnosisTab from "../component/diagnosis/DiagnosisTab";
 import ReportTab from "../component/ReportTab";
+import MonitorTab from "../component/monitor/MonitorTab";
 
-type DetailTabKey = "device" | "port" | "mac" | "protocol" | "log" | "configuration" | "report";
+type DetailTabKey = "monitor" | "advanced" | "configuration" | "maintenance" | "diagnosis" | "report";
 
 const DETAIL_TABS: { key: DetailTabKey; label: string }[] = [
-  { key: "device", label: "Device info" },
-  { key: "port", label: "Port info" },
-  { key: "mac", label: "Mac Address Table" },
-  { key: "protocol", label: "Protocal Status" },
-  { key: "log", label: "Device Log" },
+  { key: "monitor", label: "Monitor" },
   { key: "configuration", label: "Configuration" },
+  { key: "advanced", label: "Advanced" },
+  { key: "maintenance", label: "Maintenance" },
+  { key: "diagnosis", label: "Diagnosis" },
   { key: "report", label: "Report" },
 ];
 
 const SwitchDetailTabs = ({
   telemetry,
   deviceId,
-  uptimeSeconds,
+  uptimeSeconds: _uptimeSeconds,
 }: {
   telemetry: TelemetryData | null;
   deviceId?: string;
   uptimeSeconds?: number;
 }) => {
-  const [activeTab, setActiveTab] = useState<DetailTabKey>("device");
+  const [activeTab, setActiveTab] = useState<DetailTabKey>("monitor");
 
   return (
     <div>
@@ -45,6 +43,10 @@ const SwitchDetailTabs = ({
                 : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             }`}
           >
+            {tab.key === "monitor" && <Activity size={15} />}
+            {tab.key === "advanced" && <SlidersHorizontal size={15} />}
+            {tab.key === "maintenance" && <Wrench size={15} />}
+            {tab.key === "diagnosis" && <Stethoscope size={15} />}
             {tab.key === "configuration" && <Settings size={15} />}
             {tab.key === "report" && <FileBarChart size={15} />}
             {tab.label}
@@ -53,18 +55,15 @@ const SwitchDetailTabs = ({
       </div>
 
       <div className="mt-4">
-        {activeTab === "device" && <DeviceInfoTab telemetry={telemetry} />}
-        {activeTab === "port" && (
-          <PortInfoTab telemetry={telemetry} deviceId={deviceId} uptimeSeconds={uptimeSeconds} />
-        )}
-        {activeTab === "mac" && <MacAddressTableTab deviceId={deviceId} />}
-        {activeTab === "protocol" && <ProtocolStatusTab />}
-        {activeTab === "log" && <DeviceLogTab deviceId={deviceId} />}
-        {activeTab === "configuration" && <ConfigurationTab deviceId={deviceId} />}
+        {activeTab === "monitor" && <MonitorTab telemetry={telemetry} deviceId={deviceId} />}
+        {activeTab === "advanced" && <AdvancedTab deviceId={deviceId} />}
+        {activeTab === "maintenance" && <MaintenanceTab deviceId={deviceId} />}
+        {activeTab === "diagnosis" && <DiagnosisTab deviceId={deviceId} />}
+        {activeTab === "configuration" && <ConfigurationTab deviceId={deviceId} telemetry={telemetry} />}
         {activeTab === "report" && <ReportTab deviceId={deviceId} />}
       </div>
     </div>
-  );
+  ); 
 };
 
 export default SwitchDetailTabs;

@@ -1,0 +1,124 @@
+% Default: Bridge up - Spanning Tree Disabled  
+% Default: Root Path Cost 0 - Root Port 0 -  Bridge Priority 32768
+% Default: Forward Delay 15 - Hello Time 2 - Max Age 20 - Transmit Hold Count 6
+% Default: Root Id 8000000000000000
+% Default: Bridge Id 8000000000000000
+% Default: 0 topology change(s)  - last topology change Thu Jan  1 05:30:00 1970
+
+% Default: portfast bpdu-filter disabled
+% Default: portfast bpdu-guard disabled
+% Default: portfast errdisable timeout disabled
+% Default: portfast errdisable timeout interval 300 sec
+%   gigabitEthernet0/5: Port Number 5 - Ifindex 5 - Port Id 0x8005 - Role Disabled - State Forwarding
+%   gigabitEthernet0/5: Designated Path Cost 0
+%   gigabitEthernet0/5: Configured Path Cost 20000000  - Add type Explicit ref count 1
+%   gigabitEthernet0/5: Designated Port Id 0x0 - Priority 128  - 
+%   gigabitEthernet0/5: Message Age 0 - Max Age 0
+%   gigabitEthernet0/5: Hello Time 0 - Forward Delay 0
+%   gigabitEthernet0/5: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   gigabitEthernet0/5: forward-transitions 0
+%   gigabitEthernet0/5: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   gigabitEthernet0/5: No portfast configured - Current  portfast off
+%   gigabitEthernet0/5: bpdu-guard  default  - Current bpdu-guard off
+%   gigabitEthernet0/5: bpdu-filter default  - Current bpdu-filter off
+%   gigabitEthernet0/5: no root guard configured     - Current root guard off
+%   gigabitEthernet0/5: Configured Link Type point-to-point - Current point-to-point
+%   gigabitEthernet0/5: No auto-edge configured - Current port Auto Edge off
+% 
+%   gigabitEthernet0/6: Port Number 6 - Ifindex 6 - Port Id 0x8006 - Role Disabled - State Forwarding
+%   gigabitEthernet0/6: Designated Path Cost 0
+%   gigabitEthernet0/6: Configured Path Cost 20000000  - Add type Explicit ref count 1
+%   gigabitEthernet0/6: Designated Port Id 0x0 - Priority 128  - 
+%   gigabitEthernet0/6: Message Age 0 - Max Age 0
+%   gigabitEthernet0/6: Hello Time 0 - Forward Delay 0
+%   gigabitEthernet0/6: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   gigabitEthernet0/6: forward-transitions 0
+%   gigabitEthernet0/6: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   gigabitEthernet0/6: No portfast configured - Current  portfast off
+%   gigabitEthernet0/6: bpdu-guard  default  - Current bpdu-guard off
+%   gigabitEthernet0/6: bpdu-filter default  - Current bpdu-filter off
+%   gigabitEthernet0/6: no root guard configured     - Current root guard off
+%   gigabitEthernet0/6: Configured Link Type point-to-point - Current point-to-point
+%   gigabitEthernet0/6: No auto-edge configured - Current port Auto Edge off
+% 
+%   gigabitEthernet0/7: Port Number 7 - Ifindex 7 - Port Id 0x8007 - Role Disabled - State Forwarding
+%   gigabitEthernet0/7: Designated Path Cost 0
+%   gigabitEthernet0/7: Configured Path Cost 200000  - Add type Explicit ref count 1
+%   gigabitEthernet0/7: Designated Port Id 0x0 - Priority 128  - 
+%   gigabitEthernet0/7: Message Age 0 - Max Age 0
+%   gigabitEthernet0/7: Hello Time 0 - Forward Delay 0
+%   gigabitEthernet0/7: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   gigabitEthernet0/7: forward-transitions 0
+%   gigabitEthernet0/7: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   gigabitEthernet0/7: No portfast configured - Current  portfast off
+%   gigabitEthernet0/7: bpdu-guard  default  - Current bpdu-guard off
+%   gigabitEthernet0/7: bpdu-filter default  - Current bpdu-filter off
+%   gigabitEthernet0/7: no root guard configured     - Current root guard off
+%   gigabitEthernet0/7: Configured Link Type point-to-point - Current point-to-point
+%   gigabitEthernet0/7: No auto-edge configured - Current port Auto Edge off
+% 
+%   gigabitEthernet0/8: Port Number 8 - Ifindex 8 - Port Id 0x8008 - Role Disabled - State Forwarding
+%   gigabitEthernet0/8: Designated Path Cost 0
+%   gigabitEthernet0/8: Configured Path Cost 200000  - Add type Explicit ref count 1
+%   gigabitEthernet0/8: Designated Port Id 0x0 - Priority 128  - 
+%   gigabitEthernet0/8: Message Age 0 - Max Age 0
+%   gigabitEthernet0/8: Hello Time 0 - Forward Delay 0
+%   gigabitEthernet0/8: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   gigabitEthernet0/8: forward-transitions 0
+%   gigabitEthernet0/8: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   gigabitEthernet0/8: No portfast configured - Current  portfast off
+%   gigabitEthernet0/8: bpdu-guard  default  - Current bpdu-guard off
+%   gigabitEthernet0/8: bpdu-filter default  - Current bpdu-filter off
+%   gigabitEthernet0/8: no root guard configured     - Current root guard off
+%   gigabitEthernet0/8: Configured Link Type point-to-point - Current point-to-point
+%   gigabitEthernet0/8: No auto-edge configured - Current port Auto Edge off
+% 
+%   tengigabitEthernet0/9: Port Number 9 - Ifindex 9 - Port Id 0x8009 - Role Disabled - State Forwarding
+%   tengigabitEthernet0/9: Designated Path Cost 0
+%   tengigabitEthernet0/9: Configured Path Cost 20000000  - Add type Explicit ref count 1
+%   tengigabitEthernet0/9: Designated Port Id 0x0 - Priority 128  - 
+%   tengigabitEthernet0/9: Message Age 0 - Max Age 0
+%   tengigabitEthernet0/9: Hello Time 0 - Forward Delay 0
+%   tengigabitEthernet0/9: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   tengigabitEthernet0/9: forward-transitions 0
+%   tengigabitEthernet0/9: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   tengigabitEthernet0/9: No portfast configured - Current  portfast off
+%   tengigabitEthernet0/9: bpdu-guard  default  - Current bpdu-guard off
+%   tengigabitEthernet0/9: bpdu-filter default  - Current bpdu-filter off
+%   tengigabitEthernet0/9: no root guard configured     - Current root guard off
+%   tengigabitEthernet0/9: Configured Link Type point-to-point - Current point-to-point
+%   tengigabitEthernet0/9: No auto-edge configured - Current port Auto Edge off
+% 
+%   tengigabitEthernet0/10: Port Number 10 - Ifindex 10 - Port Id 0x800a - Role Disabled - State Forwarding
+%   tengigabitEthernet0/10: Designated Path Cost 0
+%   tengigabitEthernet0/10: Configured Path Cost 20000000  - Add type Explicit ref count 1
+%   tengigabitEthernet0/10: Designated Port Id 0x0 - Priority 128  - 
+%   tengigabitEthernet0/10: Message Age 0 - Max Age 0
+%   tengigabitEthernet0/10: Hello Time 0 - Forward Delay 0
+%   tengigabitEthernet0/10: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   tengigabitEthernet0/10: forward-transitions 0
+%   tengigabitEthernet0/10: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   tengigabitEthernet0/10: No portfast configured - Current  portfast off
+%   tengigabitEthernet0/10: bpdu-guard  default  - Current bpdu-guard off
+%   tengigabitEthernet0/10: bpdu-filter default  - Current bpdu-filter off
+%   tengigabitEthernet0/10: no root guard configured     - Current root guard off
+%   tengigabitEthernet0/10: Configured Link Type point-to-point - Current point-to-point
+%   tengigabitEthernet0/10: No auto-edge configured - Current port Auto Edge off
+% 
+%   po1: Port Number 1001 - Ifindex 1001 - Port Id 0x83e9 - Role Disabled - State Forwarding
+%   po1: Designated Path Cost 0
+%   po1: Configured Path Cost 20000000  - Add type Explicit ref count 1
+%   po1: Designated Port Id 0x0 - Priority 128  - 
+%   po1: Message Age 0 - Max Age 0
+%   po1: Hello Time 0 - Forward Delay 0
+%   po1: Forward Timer 0 - Msg Age Timer 0 - Hello Timer 0 - topo change timer 0
+%   po1: forward-transitions 0
+%   po1: Version Rapid Spanning Tree Protocol - Received None - Send RSTP
+%   po1: No portfast configured - Current  portfast off
+%   po1: bpdu-guard  default  - Current bpdu-guard off
+%   po1: bpdu-filter default  - Current bpdu-filter off
+%   po1: no root guard configured     - Current root guard off
+%   po1: Configured Link Type point-to-point - Current point-to-point
+%   po1: No auto-edge configured - Current port Auto Edge off
+% 
+% 

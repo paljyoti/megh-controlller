@@ -1,0 +1,8 @@
+  Power supply                : 123.2W
+  Power reserved              : 0%
+  Power available             : 123.2W
+  Power consume               : 0.0W
+  Power management            : energy-saving
+  Temperature                 : 41.9(C)
+  Powered ports               : 0
+  Power alarm                 : --

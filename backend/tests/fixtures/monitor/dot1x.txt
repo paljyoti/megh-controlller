@@ -1,0 +1,13 @@
+802.1X Port-Based Authentication Disabled
+MAC Authentication Disabled
+   Current user(s): 0    , Max user(s)   : 0    
+   Accept user(s) : 0    , Reject user(s): 0    
+RADIUS
+   Request(s)     : 0    , Timeout(s)    : 0    , Tx fail(s)     : 0    
+   Challenge(s)   : 0    , Accept(s)     : 0    , Reject(s)      : 0    
+   Rx req(s)      : 0    , Unknown(s)    : 0    
+   Eap req(s)     : 0    , Resp(s)       : 0    , Success(s)     : 0    
+   Eap fail(s)    : 0    , Unknown(s)    : 0    
+   Timer On(s)    : 0    , Off(s)        : 0    , Expire(s)      : 0    
+   RADIUS client address: not configured
+
