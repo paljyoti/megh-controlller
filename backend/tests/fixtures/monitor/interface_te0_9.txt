@@ -1,0 +1,26 @@
+Interface tengigabitEthernet0/9
+  Hardware is ETH  Current HW addr: 0000.5e00.5301
+  Logical:(not set)
+  Port Mode is access
+  Index 9 metric 0 mtu 1500
+  Interface configure:
+    Medium: fiber mtu: 1500 admin status: no shutdown
+    Speed: auto Duplex: auto Flowcontrol: off
+  Interface status:
+    Link status: DOWN
+  DHCP client is disabled.
+  input packets:
+    Good Octets Rx          : 0
+    Good Packets Rx         : 0
+    Broadcast Packets Rx    : 0
+    Multicast Packets Rx    : 0
+  ouput packets:
+    Good Octets Tx          : 0
+    Good Packets Tx         : 0
+    Broadcast Packet Tx     : 0
+    Multicast Packet Tx     : 0
+  un-normal packets:
+    Drop Events             : 0
+    Undersized Pkts Recvd   : 0
+    Oversized Pkts Recvd    : 0
+    Bad CRC                 : 0

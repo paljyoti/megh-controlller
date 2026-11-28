@@ -1,0 +1,8 @@
+% Traffic statistics 
+   Port        LACPDUs         Marker        Marker-Rsp        Pckt err
+            Sent    Recv    Sent    Recv    Sent    Recv    Sent    Recv
+% Aggregator po1 1001 
+gigabitEthernet0/10       0       0       0       0       0       0       0       
+gigabitEthernet0/20       0       0       0       0       0       0       0       
+gigabitEthernet0/30       0       0       0       0       0       0       0       
+gigabitEthernet0/40       0       0       0       0       0       0       0

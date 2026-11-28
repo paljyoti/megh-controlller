@@ -1,0 +1,27 @@
+Interface gigabitEthernet0/7
+  Hardware is ETH  Current HW addr: 0000.5e00.5301
+  Logical:(not set)
+  Port Mode is access
+  Index 7 metric 0 mtu 1500
+  Interface configure:
+    Medium: copper mtu: 1500 admin status: no shutdown
+    Speed: auto Duplex: auto Flowcontrol: off
+  Interface status:
+    Link status: UP Bandwidth: 100m
+    Speed: 100M Duplex: full Flowcontrol: off
+  DHCP client is disabled.
+  input packets:
+    Good Octets Rx          : 96301376
+    Good Packets Rx         : 1504709
+    Broadcast Packets Rx    : 177024
+    Multicast Packets Rx    : 1327685
+  ouput packets:
+    Good Octets Tx          : 16056992
+    Good Packets Tx         : 82768
+    Broadcast Packet Tx     : 0
+    Multicast Packet Tx     : 82768
+  un-normal packets:
+    Drop Events             : 0
+    Undersized Pkts Recvd   : 0
+    Oversized Pkts Recvd    : 0
+    Bad CRC                 : 0

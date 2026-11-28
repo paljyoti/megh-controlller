@@ -5,7 +5,7 @@ import apiClient from "./api";
 
 export type MonitorSectionKey =
   | "ports" | "poe" | "lldp" | "loopdetect" | "loopprotection" | "arp"
-  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver";
+  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver" | "portconfig";
 
 export interface MonitorError {
   command: string;
@@ -63,6 +63,35 @@ export interface PortRow {
 export interface PortsData {
   ports: PortRow[];
   unavailable: string[];
+  // Optional: absent when the backend is older than this field.
+  portChannels?: {
+    name: string;
+    type: string | null;
+    pvid: string | null;
+    mode: string | null;
+    status: string | null;
+    reason: string | null;
+    speed: string | null;
+  }[];
+  vlanInterfaces?: { name: string; status: string | null; reason: string | null }[];
+}
+
+// "portconfig" (mirror backend/src/services/monitor/portConfigParsers.ts). null = command failed.
+export interface PortConfigData {
+  portChannel: {
+    recognized: boolean;
+    loadBalance: string | null;
+    groups: {
+      name: string;
+      groupId: string;
+      type: string | null;
+      members: { name: string; link: string | null; memberState: string | null }[];
+    }[];
+  } | null;
+  vlan: {
+    recognized: boolean;
+    vlans: { vlanId: number; name: string; state: string; hwStatus: string; untagged: string[]; tagged: string[] }[];
+  } | null;
 }
 
 export interface PoeData {
@@ -201,6 +230,67 @@ export interface DhcpServerData {
   leases: { totalDynamicLeases: string | null; rows: string[] };
 }
 
+// On-demand detail sections (mirror backend/src/services/monitor/portDetailParsers.ts).
+// A part is null when its command failed or was not run.
+export interface PortDetailData {
+  port: string;
+  interface: {
+    recognized: boolean;
+    raw: string | null;
+    name: string | null;
+    portMode: string | null;
+    medium: string | null;
+    adminStatus: string | null;
+    linkStatus: string | null;
+    bandwidth: string | null;
+    speed: string | null;
+    duplex: string | null;
+  } | null;
+  switchport: {
+    recognized: boolean;
+    raw: string | null;
+    name: string | null;
+    mode: string | null;
+    defaultVlan: string | null;
+    configuredVlans: string | null;
+  } | null;
+  switchportSupported: boolean;
+}
+
+export interface LacpData {
+  group: number;
+  lacp: {
+    recognized: boolean;
+    aggregator: string | null;
+    adminKey: string | null;
+    operKey: string | null;
+    partnerLagId: string | null;
+    partnerOperKey: string | null;
+    partner: "none" | "unknown";
+    raw: string;
+  } | null;
+  counterRaw: string | null;
+}
+
+export interface SviData {
+  vlan: number;
+  svi: {
+    recognized: boolean;
+    raw: string | null;
+    name: string | null;
+    portMode: string | null;
+    linkStatus: string | null;
+    noSwitchport: boolean | null;
+    addresses: { address: string; broadcast: string | null }[];
+  } | null;
+}
+
+export interface MonitorDetailMap {
+  portdetail: PortDetailData;
+  lacp: LacpData;
+  svi: SviData;
+}
+
 export interface MonitorDataMap {
   ports: PortsData;
   poe: PoeData;
@@ -214,9 +304,13 @@ export interface MonitorDataMap {
   ntp: NtpData;
   users: UsersData;
   dhcpserver: DhcpServerData;
+  portconfig: PortConfigData;
 }
 
 export const monitorApi = {
   get: <K extends MonitorSectionKey>(deviceId: string, section: K) =>
     apiClient.get<{ data: MonitorResult<MonitorDataMap[K]> }>(`/device/${deviceId}/monitor/${section}`),
+  // One parameter: { port } for portdetail, { group } for lacp, { vlan } for svi.
+  getDetail: <K extends keyof MonitorDetailMap>(deviceId: string, section: K, params: Record<string, string>) =>
+    apiClient.get<{ data: MonitorResult<MonitorDetailMap[K]> }>(`/device/${deviceId}/monitor/${section}`, { params }),
 };

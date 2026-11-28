@@ -1,0 +1,3 @@
+% Aggregator po1 1001 Admin Key: 0001 - Oper Key 0001
+% Partner LAG ID: 0x0000,00-00-00-00-00-00,0x0000
+% Partner Oper Key 0000

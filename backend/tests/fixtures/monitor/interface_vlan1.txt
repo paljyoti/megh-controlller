@@ -1,0 +1,12 @@
+Interface vlan1
+  Hardware is SVI  Current HW addr: 0000.5e00.5301
+  Logical:(not set)
+  Port Mode is Router
+  Index 2001 metric 0 mtu 1500
+  Interface status:
+    Link status: UP
+  no switchport
+  ARP ageing timeout 30
+
+  DHCP client is disabled.
+  inet 192.0.2.139/24 broadcast 192.0.2.255

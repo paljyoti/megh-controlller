@@ -1,0 +1,8 @@
+ Bridge name             : Default
+ Interface name          : po1
+ Switchport mode         : access
+ Ingress filter          : enable
+ Acceptable frame types  : all
+ Default Vlan            : 1
+ Configured Vlans        : 1    
+ ---------------------------------------------

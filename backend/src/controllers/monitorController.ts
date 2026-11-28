@@ -5,6 +5,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandlers } from "../utils/asyncHandler.js";
 import { runDeviceCommand } from "../services/deviceCommand.js";
 import { MONITOR_SECTIONS, MONITOR_VERIFIED_MODELS, isMonitorSection } from "../services/monitor/monitorSections.js";
+import { isDetailSection, resolveDetailSection, type DetailSectionDef } from "../services/monitor/monitorDetailSections.js";
 import { createKeyedMutex } from "../services/topology/keyedMutex.js";
 import type { newReq } from "../schema/types.js";
 
@@ -36,6 +37,7 @@ const verifyDeviceAccess = async (req: newReq, deviceId: string): Promise<Access
 };
 
 // GET /api/v1/device/:id/monitor/:section
+// On-demand detail sections also take one validated query parameter (?port= / ?group= / ?vlan=).
 // READ-ONLY: runs the section's documented "show" commands over the existing MQTT request/
 // response pipeline and returns parsed LIVE device output. Nothing is written to the device
 // or to the database (apart from the standard CommandLog row every command leaves).
@@ -45,8 +47,16 @@ export const getMonitorSection = asyncHandlers(async (req: newReq, res: Response
   const { device } = access;
 
   const section = String(req.params.section ?? "");
-  if (!isMonitorSection(section))
+  let def: DetailSectionDef;
+  if (isMonitorSection(section)) {
+    def = MONITOR_SECTIONS[section];
+  } else if (isDetailSection(section)) {
+    const resolved = resolveDetailSection(section, req.query as Record<string, unknown>);
+    if (!resolved.ok) return res.status(400).json(new ApiResponse(400, {}, resolved.message));
+    def = resolved.def;
+  } else {
     return res.status(404).json(new ApiResponse(404, {}, `Unknown monitor section: ${section}`));
+  }
 
   if (!MONITOR_VERIFIED_MODELS.has(device.model)) {
     return res.status(200).json(
@@ -61,7 +71,6 @@ export const getMonitorSection = asyncHandlers(async (req: newReq, res: Response
   if (device.status !== "online")
     return res.status(409).json(new ApiResponse(409, {}, `Device is ${device.status}; it must be online to read live data`));
 
-  const def = MONITOR_SECTIONS[section];
   const entries = Object.entries(def.commands);
 
   const settled = await monitorLock.run(device.id, async () => {

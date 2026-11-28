@@ -1,0 +1,19 @@
+VLAN ID  Name        State   H/W Status  Member ports                   
+                                                 (u)-Untagged, (t)-Tagged
+======= ============ ======= =========== ============================
+1       default      ACTIVE  Up          gigabitEthernet0/1(u) 
+                                             gigabitEthernet0/2(u) 
+                                             gigabitEthernet0/3(u) 
+                                             gigabitEthernet0/4(u) 
+                                             gigabitEthernet0/5(u) 
+                                             gigabitEthernet0/6(u) 
+                                             gigabitEthernet0/7(u) 
+                                             gigabitEthernet0/8(u) 
+                                             tengigabitEthernet0/9(u) 
+                                             tengigabitEthernet0/10(u) 
+                                             po1(u) 
+2       VLAN0002     ACTIVE  Up          
+15      VLAN0015     ACTIVE  Up          
+99      VLAN0099     ACTIVE  Up          
+111     VLAN0111     ACTIVE  Up          
+

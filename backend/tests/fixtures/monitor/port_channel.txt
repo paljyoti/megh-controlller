@@ -1,0 +1,15 @@
+Load balance: Source TCP/UDP Port
+
+Interface po1
+  Type: LACP
+  Member:
+    gigabitEthernet0/1   link down     Disable
+    gigabitEthernet0/2   link down     Disable
+    gigabitEthernet0/3   link down     Disable
+    gigabitEthernet0/4   link down     Disable
+
+Interface po5
+  Type: static
+  Member:
+    gigabitEthernet0/6   link down     Disable
+

@@ -1,0 +1,8 @@
+ Bridge name             : Default
+ Interface name          : gigabitEthernet0/7
+ Switchport mode         : access
+ Ingress filter          : enable
+ Acceptable frame types  : all
+ Default Vlan            : 100
+ Configured Vlans        : 100  
+ ---------------------------------------------

@@ -4,6 +4,7 @@ import {
   parseDhcpServerStatus, parseDhcpServerLeases, parseNtpStatus, parseClock, bodyLines,
 } from "./monitorParsers.js";
 import { parseLldpNeighbors } from "../topology/lldpParser.js";
+import { parsePortChannelBrief, parseVlanInterfaces, parseShowPortChannel, parseShowVlanAll } from "./portConfigParsers.js";
 
 // Monitor sections. Every command below is a documented, READ-ONLY exec-mode "show" command
 // (TR configuration guide) whose real output was captured from a TR-MS2910-P over MQTT.
@@ -15,7 +16,7 @@ export const MONITOR_VERIFIED_MODELS = new Set<string>(["TR-MS2910-P"]);
 
 export type MonitorSectionKey =
   | "ports" | "poe" | "lldp" | "loopdetect" | "loopprotection" | "arp"
-  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver";
+  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver" | "portconfig";
 
 type Outputs = Record<string, string>;
 
@@ -47,8 +48,21 @@ export const MONITOR_SECTIONS: Record<MonitorSectionKey, SectionDef> = {
           rate: rate.get(b.port) ?? null,
         })),
         unavailable: ["crcErrors", "oversizePackets", "undersizePackets", "collisions", "lateCollisions"],
+        // The other two tables of the same "show interface brief" output (no extra command).
+        portChannels: parsePortChannelBrief(o.brief ?? ""),
+        vlanInterfaces: parseVlanInterfaces(o.brief ?? ""),
       };
     },
+  },
+  // Aggregation membership/type and per-port VLAN membership for the Overview port panel. Kept
+  // separate from "ports" so that Port Statistics does not run these commands. A part is null when
+  // its command failed.
+  portconfig: {
+    commands: { channels: "show port-channel", vlans: "show vlan all" },
+    build: (o) => ({
+      portChannel: o.channels === undefined ? null : parseShowPortChannel(o.channels),
+      vlan: o.vlans === undefined ? null : parseShowVlanAll(o.vlans),
+    }),
   },
   poe: {
     commands: { supply: "show poe powersupply", interfaces: "show poe interfaces" },
@@ -127,4 +141,5 @@ export const MONITOR_SECTIONS: Record<MonitorSectionKey, SectionDef> = {
   },
 };
 
-export const isMonitorSection = (s: string): s is MonitorSectionKey => s in MONITOR_SECTIONS;
+// Own keys only: "in" would also accept inherited names such as "toString" or "__proto__".
+export const isMonitorSection = (s: string): s is MonitorSectionKey => Object.hasOwn(MONITOR_SECTIONS, s);
