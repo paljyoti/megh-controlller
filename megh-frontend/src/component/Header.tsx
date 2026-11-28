@@ -38,7 +38,10 @@ const Header = ({ setOpen }: Props) => {
         >
           <Menu size={22} />
         </button>
-        <img src={logo} alt="logo" className="h-12 object-contain" />
+        <img src={logo} alt="logo" className="h-10 sm:h-12 object-contain" />
+        <span className="sm:border-l sm:border-gray-300 sm:dark:border-slate-600 sm:pl-3 text-base sm:text-2xl font-extrabold tracking-wider sm:tracking-[0.2em] bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">
+          MEGH
+        </span>
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">

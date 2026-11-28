@@ -39,8 +39,11 @@ function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-100 via-blue-200 to-blue-300 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <div className="w-full max-w-sm bg-white dark:bg-slate-800 rounded-2xl shadow-lg dark:shadow-slate-900/50 p-10">
         {/* Logo */}
-        <div className="flex justify-center mb-6">
+        <div className="flex flex-col items-center mb-6">
           <img src={logo} alt="logo" className="h-14 object-contain" />
+          <h1 className="mt-3 pl-[0.2em] text-3xl font-extrabold tracking-[0.2em] bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">
+            MEGH
+          </h1>
         </div>
 
         <h2 className="text-xl font-semibold text-center text-gray-700 dark:text-gray-200 mb-6">

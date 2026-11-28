@@ -6,13 +6,7 @@ import {
   PieChart,
   Pie,
   Cell,
-  Tooltip,
   ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
   Legend,
 } from "recharts";
 import { Server, Building2, Activity, Bell, LayoutGrid, Save, RotateCcw } from "lucide-react";
@@ -33,19 +27,25 @@ const DEFAULT_LAYOUT: Layout[] = [
   { i: "statDevices", x: 3, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
   { i: "statStatus", x: 6, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
   { i: "statAlarms", x: 9, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-  { i: "networkOverview", x: 0, y: 2, w: 8, h: 4, minW: 3, minH: 3 },
-  { i: "deviceHealth", x: 8, y: 2, w: 4, h: 4, minW: 2, minH: 3 },
-  { i: "recentAlarms", x: 0, y: 6, w: 12, h: 8, minW: 4, minH: 4 },
-  { i: "deviceMap", x: 0, y: 14, w: 12, h: 10, minW: 4, minH: 6 },
+  { i: "deviceMap", x: 0, y: 2, w: 8, h: 6, minW: 4, minH: 6 },
+  { i: "deviceHealth", x: 8, y: 2, w: 4, h: 6, minW: 2, minH: 3 },
+  { i: "recentAlarms", x: 0, y: 8, w: 12, h: 8, minW: 4, minH: 4 },
 ];
 
 // Saved as [{ id, layout: { x, y, w, h } }] for the logged-in user. Unknown or missing ids fall
 // back to the default position, so the Standard layout is always complete.
-const mergeSavedLayout = (saved: { id: string; layout: { x: number; y: number; w: number; h: number } }[] | null) =>
-  DEFAULT_LAYOUT.map((d) => {
-    const s = saved?.find((item) => item.id === d.i);
-    return s ? { ...d, x: s.layout.x, y: s.layout.y, w: s.layout.w, h: s.layout.h } : d;
+// A layout saved when the Network Overview chart still existed has a "networkOverview" entry: the
+// map takes over that position (and the row is made tall enough for it).
+const mergeSavedLayout = (saved: { id: string; layout: { x: number; y: number; w: number; h: number } }[] | null) => {
+  const oldChart = saved?.find((item) => item.id === "networkOverview");
+  return DEFAULT_LAYOUT.map((d) => {
+    const s = d.i === "deviceMap" && oldChart ? oldChart : saved?.find((item) => item.id === d.i);
+    if (!s) return d;
+    const sharesChartRow = d.i === "deviceHealth" && oldChart?.layout.y === s.layout.y;
+    const h = oldChart && (d.i === "deviceMap" || sharesChartRow) ? Math.max(s.layout.h, 6) : s.layout.h;
+    return { ...d, x: s.layout.x, y: s.layout.y, w: Math.max(s.layout.w, d.minW ?? 1), h };
   });
+};
 
 interface Device {
   id: string;
@@ -70,14 +70,6 @@ interface AlarmSummary {
   total: number;
 }
 
-// Real telemetry-derived point (see api.getNetworkOverview) — hourly Mbps averages over the
-// last 24h, only for hours with actual data.
-interface TrafficPoint {
-  time: string;
-  download: number;
-  upload: number;
-}
-
 const sparkOrgs = [{ v: 1 }, { v: 1 }, { v: 2 }, { v: 2 }, { v: 3 }, { v: 3 }, { v: 3 }];
 const sparkTotal = [{ v: 100 }, { v: 110 }, { v: 105 }, { v: 115 }, { v: 120 }, { v: 118 }, { v: 128 }];
 const sparkStatus = [{ v: 90 }, { v: 92 }, { v: 88 }, { v: 95 }, { v: 91 }, { v: 93 }, { v: 91 }];
@@ -97,7 +89,6 @@ const Dashboard = () => {
   const [devices, setDevices] = useState<Device[]>([]);
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [alarmSummary, setAlarmSummary] = useState<AlarmSummary | null>(null);
-  const [trafficData, setTrafficData] = useState<TrafficPoint[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Section layout — savedLayout is the user's saved positions (or the default). draftLayout holds
@@ -125,7 +116,6 @@ const Dashboard = () => {
         .getAllAlarms({ limit: 10})
         .then((res) => setAlarms(res.data.data.alarms)),
       api.getAlarmSummary().then((res) => setAlarmSummary(res.data.data)),
-      api.getNetworkOverview().then((res) => setTrafficData(res.data.data.overview)),
     ])
       .catch((err) => console.error("Dashboard data fetch failed:", err))
       .finally(() => setLoading(false));
@@ -151,10 +141,6 @@ const Dashboard = () => {
     { name: "Offline", value: offlineDevices },
   ];
   const isDark = theme === "dark";
-  const axisColor = isDark ? "#9ca3af" : "#6b7280";
-  const gridColor = isDark ? "#334155" : "#e5e7eb";
-  const tooltipBg = isDark ? "#1e293b" : "#ffffff";
-  const tooltipBorder = isDark ? "#475569" : "#e5e7eb";
 
   if (loading || !layoutLoaded) {
     return (
@@ -294,50 +280,18 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Network Overview */}
-        <div key="networkOverview">
+        {/* Device Location map */}
+        <div key="deviceMap">
           {sectionBody(
-        <div className="h-full bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-3 transition-colors">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-100">
-              Network Overview
-            </h2>
-            <select className="text-[10px] border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-600 dark:text-gray-300 rounded px-2 py-1 focus:outline-none">
-              <option>Traffic</option>
-              <option>Bandwidth</option>
-              <option>Latency</option>
-            </select>
-          </div>
-          <div className="h-36">
-            {trafficData.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-gray-400 dark:text-gray-500">
-                No traffic data yet — waiting for more telemetry
-              </div>
-            ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trafficData} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="downloadGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.05} />
-                  </linearGradient>
-                  <linearGradient id="uploadGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#22c55e" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#22c55e" stopOpacity={0.05} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: axisColor, fontSize: 9 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: axisColor, fontSize: 9 }} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(1)}G` : `${v}M`} />
-                <Tooltip contentStyle={{ backgroundColor: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 6, color: isDark ? "#e5e7eb" : "#1f2937", fontSize: 11 }} formatter={(value) => [`${value} Mbps`]} />
-                <Legend wrapperStyle={{ fontSize: 10 }} />
-                <Area type="monotone" dataKey="download" stroke="#3b82f6" fill="url(#downloadGrad)" strokeWidth={1.5} dot={false} name="Download" />
-                <Area type="monotone" dataKey="upload" stroke="#22c55e" fill="url(#uploadGrad)" strokeWidth={1.5} dot={false} name="Upload" />
-              </AreaChart>
-            </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+            <Suspense
+              fallback={
+                <div className="h-full flex items-center justify-center bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-500">
+                  Loading map...
+                </div>
+              }
+            >
+              <DeviceMap />
+            </Suspense>
           )}
         </div>
 
@@ -424,21 +378,6 @@ const Dashboard = () => {
           ))}
         </div>
       </div>
-          )}
-        </div>
-
-        {/* Device Location map */}
-        <div key="deviceMap">
-          {sectionBody(
-            <Suspense
-              fallback={
-                <div className="h-full flex items-center justify-center bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-500">
-                  Loading map...
-                </div>
-              }
-            >
-              <DeviceMap />
-            </Suspense>
           )}
         </div>
       </ResponsiveGridLayout>
