@@ -50,7 +50,7 @@ export interface LldpEdge {
 export const lldpEdgeId = (deviceId: string, localPort: string, neighborKey: string) =>
   `lldp:${deviceId}:${localPort}:${neighborKey}`;
 
-const portToken = (port: string | null | undefined): string | null => {
+export const portToken = (port: string | null | undefined): string | null => {
   const t = port?.trim().toLowerCase();
   return t ? t : null;
 };

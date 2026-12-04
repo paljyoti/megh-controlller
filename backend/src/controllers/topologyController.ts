@@ -10,14 +10,39 @@ import { refreshDeviceMacTable, refreshDeviceLldpNeighbors } from "../services/t
 import { getDeviceCapabilities } from "../commands/deviceCommands.js";
 import { CommandTimeoutError } from "../services/deviceCommand.js";
 import { macToColon } from "../services/topology/macTableParser.js";
+import { deviceWhereForUser as scopeWhereForUser } from "../services/topology/topologyScope.js";
+import {
+  NetworkInputError,
+  NetworkNotFoundError,
+  buildNetwork,
+  buildOverview,
+  listPortEndpoints,
+  parseNetworkFilters,
+  type Viewer,
+} from "../services/topology/networkView.js";
 
 // Same device-scoping rule as deviceController / alarmController: SUPERADMIN sees everything,
-// ADMIN sees their org's devices, USER sees only devices assigned to them.
+// ADMIN sees their org's devices, USER sees only devices assigned to them. The rule itself now
+// lives in services/topology/topologyScope.ts (unchanged) so the network views share it.
 const deviceWhereForUser = (req: newReq): Prisma.DeviceWhereInput => {
   if (!req.user) throw new ApiError(401, "unauthorized request");
-  if (req.user.role === "ADMIN") return { organizationId: req.user.orgs?.id ?? null };
-  if (req.user.role === "USER") return { assignedToId: req.user.id };
-  return { organizationId: { not: null } };
+  return scopeWhereForUser(req.user);
+};
+
+const viewerOf = (req: newReq): Viewer => {
+  if (!req.user) throw new ApiError(401, "unauthorized request");
+  return { id: req.user.id, role: req.user.role, orgs: req.user.orgs ? { id: req.user.orgs.id } : null };
+};
+
+// Bad input is the caller's mistake (400); an unknown or not-visible device is a 404.
+const asApiError = async <T>(work: () => Promise<T>): Promise<T> => {
+  try {
+    return await work();
+  } catch (err) {
+    if (err instanceof NetworkInputError) throw new ApiError(400, err.message);
+    if (err instanceof NetworkNotFoundError) throw new ApiError(404, err.message);
+    throw err;
+  }
 };
 
 const findScopedDevice = async (req: newReq, id: string) => {
@@ -79,6 +104,33 @@ export const refreshTopology = asyncHandlers(async (req: newReq, res: Response) 
     results.push(result);
   }
   return res.status(200).json(new ApiResponse(200, { results }, "Topology refresh completed"));
+});
+
+// GET /api/v1/topology/overview — organization -> location -> device counts for the viewer.
+// Reads the database only; nothing is sent to a switch.
+export const getTopologyOverview = asyncHandlers(async (req: newReq, res: Response) => {
+  const data = await asApiError(() => buildOverview(prisma, viewerOf(req)));
+  return res.status(200).json(new ApiResponse(200, data, "Topology overview fetched"));
+});
+
+// GET /api/v1/topology/network?organizationId=&locationKey= — switches, LLDP links and per-port
+// endpoint counts of one organization / location. Reads the database only.
+export const getNetworkTopology = asyncHandlers(async (req: newReq, res: Response) => {
+  const data = await asApiError(() =>
+    buildNetwork(prisma, viewerOf(req), parseNetworkFilters(req.query as Record<string, unknown>)),
+  );
+  return res.status(200).json(new ApiResponse(200, data, "Network topology fetched"));
+});
+
+// GET /api/v1/topology/device/:id/endpoints?port=&page=&limit=&vlan=&search= — the MAC addresses
+// learned on one port, paginated. Reads the database only.
+export const getPortEndpoints = asyncHandlers(async (req: newReq, res: Response) => {
+  const id = req.params.id;
+  if (!id) throw new ApiError(400, "Missing route parameter: id");
+  const data = await asApiError(() =>
+    listPortEndpoints(prisma, viewerOf(req), { deviceId: id, query: req.query as Record<string, unknown> }),
+  );
+  return res.status(200).json(new ApiResponse(200, data, "Port endpoints fetched"));
 });
 
 // GET /api/v1/topology/device/:id/mac-table — the raw learned-MAC list for one switch,

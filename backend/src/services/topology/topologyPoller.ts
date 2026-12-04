@@ -5,6 +5,14 @@ import { parseMacTable } from "./macTableParser.js";
 import { parseLldpNeighbors } from "./lldpParser.js";
 import { syncDeviceNeighbors } from "./neighborPersist.js";
 import { createKeyedMutex } from "./keyedMutex.js";
+import {
+  POLL_INTERVAL_MS,
+  STALE_AFTER_MS,
+  COMMAND_TIMEOUT_MS,
+  LLDP_POLL_INTERVAL_MS,
+  LLDP_COMMAND_TIMEOUT_MS,
+  LLDP_MIN_STALE_MS,
+} from "./topologyTiming.js";
 
 /*
   Periodically refreshes each online switch's MAC table snapshot (MacEntry) by sending the
@@ -15,23 +23,9 @@ import { createKeyedMutex } from "./keyedMutex.js";
   knows. Interval and staleness are conservative so the switch isn't spammed.
  */
 
-const POLL_INTERVAL_MS = 5 * 60 * 1000;
-// Entries not re-seen within this window are dropped (cable unplugged / host gone).
-const STALE_AFTER_MS = 20 * 60 * 1000;
-// A "show mac-address-table" on a busy uplink can be long; give the switch more than the
-// default 15s.
-const COMMAND_TIMEOUT_MS = 30 * 1000;
-
-// LLDP runs on its own, longer, env-configurable cycle — neighbour relationships change far
-// less often than a MAC table, and this is a second command round-trip per switch, so it's
-// kept independent instead of riding the 5-min MAC poll.
-const LLDP_POLL_INTERVAL_MS = Number(process.env.LLDP_POLL_INTERVAL_MS) || 10 * 60 * 1000;
-const LLDP_COMMAND_TIMEOUT_MS = 30 * 1000;
-// A Neighbor row is only ever dropped once it's missing from a *successful* poll of that same
-// device AND has been stale for this long — several missed cycles' worth, not one. This is a
-// floor under the neighbour's own advertised TTL (see refreshDeviceLldpNeighbors), so a
-// neighbour that advertised a short TTL still can't be evicted on a single blip.
-const LLDP_MIN_STALE_MS = 3 * LLDP_POLL_INTERVAL_MS;
+// The intervals, timeouts and stale windows (poll every 5 min for MAC tables, every 10 min for
+// LLDP, ...) live in topologyTiming.ts, so the topology API reports exactly the values this
+// poller uses. Their values and meaning are unchanged.
 
 let timer: NodeJS.Timeout | null = null;
 let running = false;
