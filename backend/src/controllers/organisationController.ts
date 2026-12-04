@@ -58,7 +58,21 @@ export const getAllDepts = asyncHandlers(async (req: newReq, res: Response) => {
     },
     include: {  
       departments: {
-        include: { users: true },
+        include: {
+          // Explicit fields only: `users: true` also returned each user's password hash and refresh token.
+          users: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              organizationId: true,
+              departmentId: true,
+              createdAt: true,
+              updateAt: true,
+            },
+          },
+        },
       },              
     },
   }); 

@@ -30,8 +30,9 @@ router.get("/onboard", getUnassignedDevices);
 router.post("/assign", assignDevice);
 router.post("/unassign", unassignDevice);
 
-// Broadcast (ADMIN+ only)
-router.post("/broadcast", requireRole("SUPERADMIN", "ADMIN"), broadcastCommand);
+// Broadcast to every switch (SUPERADMIN only): switch/all/request reaches switches of all
+// organizations, so an ADMIN must use the per-device command route instead.
+router.post("/broadcast", requireRole("SUPERADMIN"), broadcastCommand);
 
 // Per-device routes
 router.get("/:id/telemetry", getTelemetry);

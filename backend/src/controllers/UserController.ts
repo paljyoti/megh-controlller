@@ -125,6 +125,20 @@ export const register = asyncHandlers(async (req: newReq, res: Response) => {
   if (role === "SUPERADMIN" && req.user?.role !== "SUPERADMIN") {
     throw new ApiError(403, "only a super admin can create another super admin");
   }
+  // An admin works inside their own organization only, and only creates plain users. The
+  // organization is taken from the authenticated admin below, never from the request.
+  if (req.user?.role === "ADMIN") {
+    const ownOrgId = req.user.orgs?.id;
+    if (!ownOrgId) throw new ApiError(403, "admin is not attached to an organization");
+    if (role && role !== "USER") throw new ApiError(403, "an admin can only create users");
+    if (orgsId && orgsId !== ownOrgId)
+      throw new ApiError(403, "an admin can only create users in their own organization");
+    if (deptId) {
+      const dept = await client.department.findUnique({ where: { id: deptId } });
+      if (!dept || dept.organizationId !== ownOrgId)
+        throw new ApiError(403, "department does not belong to your organization");
+    }
+  }
 
   const existingUser = await client.user.findFirst({
     where: {
@@ -143,7 +157,7 @@ export const register = asyncHandlers(async (req: newReq, res: Response) => {
       password: hashPassword,
       role: role,
       departmentId: deptId,
-      organizationId: orgsId,
+      organizationId: req.user?.role === "ADMIN" ? req.user.orgs?.id : orgsId,
       refreshToken: "",
     },
     select: {
