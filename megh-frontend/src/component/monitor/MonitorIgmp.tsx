@@ -1,4 +1,5 @@
-import { Panel, RawOutput, useMonitor } from "./MonitorShared";
+import { Panel, RawOutput } from "./MonitorShared";
+import { useMonitor } from "./monitorHelpers";
 
 // "show igmp snooping groups" / "show igmp snooping mrouter vlan1". Row format with real data has
 // not been seen (both printed nothing on the lab switch), so output is shown raw. These commands

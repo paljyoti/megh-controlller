@@ -4,14 +4,8 @@ import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { X, Plus, Pencil, RotateCcw, Save } from "lucide-react";
 import { api } from "../../services/api";
-import {
-  WIDGET_CATALOG,
-  catalogLabel,
-  WidgetRenderer,
-  type WidgetInstance,
-  type WidgetType,
-  type SharedDashboardData,
-} from "./widgetCatalog";
+import { WidgetRenderer, type SharedDashboardData } from "./widgetCatalog";
+import { WIDGET_CATALOG, catalogLabel, type WidgetInstance, type WidgetType } from "./widgetCatalogData";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, Status, btnCls, inputCls, useActionRunner, useSection } from "./configExtraShared";
+import { Card, Field, PageState, Status } from "./configExtraShared";
+import { btnCls, inputCls, useActionRunner, useSection } from "./configExtraHelpers";
 
 // DNS: name servers and static host entries, read with "show ip dns hosts" and changed with
 // "ip dns name-server ..." / "ip dns host NAME IPV4 [IPV6]". The Domain List is not offered yet: its CLI

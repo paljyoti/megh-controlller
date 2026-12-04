@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Card, Field, PageState, PortSelect, RawOutput, Status, btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "../config/configExtraShared";
-import type { SectionData } from "../config/configExtraShared";
+import { Card, Field, PageState, PortSelect, RawOutput, Status } from "../config/configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "../config/configExtraHelpers";
+import type { SectionData } from "../config/configExtraHelpers";
 
 // Declarative building blocks for the Advanced pages: a page is a list of "cards", each card is a
 // small form (fields) plus one or more action buttons that POST to config-extra/<feature>/<action>.

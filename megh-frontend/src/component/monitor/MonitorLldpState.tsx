@@ -1,4 +1,5 @@
-import { Panel, DataTable, RawOutput, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, RawOutput } from "./MonitorShared";
+import { text, useMonitor } from "./monitorHelpers";
 
 // Live LLDP neighbours from "show lldp neighbors" (same command and parser the topology poller uses).
 const MonitorLldpState = ({ deviceId }: { deviceId?: string }) => {

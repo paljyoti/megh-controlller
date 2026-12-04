@@ -21,6 +21,9 @@ import { topologyApi, type TopologyGraph, type TopologyNode } from "../services/
 import { nodeTypes, edgeTypes } from "../component/topology/registry";
 import type { FlowNode, FlowEdge } from "../component/topology/types";
 import NodePanel from "../component/topology/NodePanel";
+import HierarchyView from "../component/topology/HierarchyView";
+import PhysicalNetworkView from "../component/topology/PhysicalNetworkView";
+import { NO_FILTERS, NO_SELECTION, type Filters, type Selection } from "../component/topology/hierarchyModel";
 
 // Network topology map — NPCIL sheet #4/#22/#24/#25/#26/#30. Nodes and links come from
 // /api/v1/topology (MAC-table discovery, LLDP when available); the graph auto-refreshes so
@@ -329,10 +332,35 @@ const TopologyCanvas = () => {
   );
 };
 
-const Topology = () => (
-  <ReactFlowProvider>
-    <TopologyCanvas />
-  </ReactFlowProvider>
-);
+// The topology page is the graphical physical network, shown as soon as it opens. The organization >
+// location > switch tables (the former Hierarchy tab) are no longer part of the main page; they are
+// still reachable at ?view=hierarchy. Organization / location and filters are shared by both.
+const Topology = () => {
+  const params = new URLSearchParams(window.location.search);
+  const [mode, setMode] = useState<"network" | "hierarchy">(params.get("view") === "hierarchy" ? "hierarchy" : "network");
+  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // The previous graph (MAC-table based, old wording) is kept only behind ?graph=legacy.
+  const legacy = params.get("graph") === "legacy";
+  if (legacy) {
+    return (
+      <ReactFlowProvider>
+        <TopologyCanvas />
+      </ReactFlowProvider>
+    );
+  }
+  if (mode === "hierarchy") {
+    return (
+      <HierarchyView
+        selection={selection}
+        onSelectionChange={setSelection}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onOpenNetwork={() => setMode("network")}
+      />
+    );
+  }
+  return <PhysicalNetworkView selection={selection} onSelection={setSelection} filters={filters} onFilters={setFilters} />;
+};
 
 export default Topology;

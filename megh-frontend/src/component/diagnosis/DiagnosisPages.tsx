@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { FeaturePage } from "../advanced/advancedShared";
 import type { CardDef, FieldDef } from "../advanced/advancedShared";
-import { Card, Field, RawOutput, btnCls, errMsg, inputCls } from "../config/configExtraShared";
+import { Card, Field, RawOutput } from "../config/configExtraShared";
+import { btnCls, errMsg, inputCls } from "../config/configExtraHelpers";
 import { api } from "../../services/api";
 
 // Diagnosis: Network Utility (ping / traceroute) and Transceiver Information (optical module DDM).

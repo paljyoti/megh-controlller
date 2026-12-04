@@ -1,6 +1,6 @@
 import type { TelemetryData } from "../../types/device";
 import DeviceInfoTab from "../DeviceInfoTab";
-import { NA } from "./MonitorShared";
+import { NA } from "./monitorHelpers";
 import PortStatusPanel from "./PortStatusPanel";
 
 const isPhysicalPort = (name: string) => /^(ten)?gigabitEthernet/i.test(name);

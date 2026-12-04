@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { LldpData, PortRow } from "../../services/monitorApi";
 import type { TelemetryData } from "../../types/device";
-import { Panel, KeyValueGrid, bytes, count, text, useMonitor } from "./MonitorShared";
+import { Panel, KeyValueGrid } from "./MonitorShared";
+import { bytes, count, text, useMonitor } from "./monitorHelpers";
 import PortFaceplate from "./PortFaceplate";
 import PortConfigSummary from "./PortConfigSummary";
 import { LoadButton, RawBlock, RequestStatus } from "./DetailControls";

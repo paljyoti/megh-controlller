@@ -67,12 +67,13 @@ function StatusBadge({ status }: { status: number | null }) {
 
 // Export config is handed up from whichever child table is currently mounted, so the button
 // can live in the shared sub-tab row instead of each child reserving its own row for it.
-interface LogExportConfig {
+interface LogExportOf<T> {
   filename: string;
   title: string;
-  columns: ExportColumn<any>[];
-  rows: any[];
+  columns: ExportColumn<T>[];
+  rows: T[];
 }
+type LogExportConfig = LogExportOf<DeviceEventRow> | LogExportOf<CommandLogRow>;
 
 const DeviceLogTab = ({ deviceId }: { deviceId?: string }) => {
   const [subTab, setSubTab] = useState<LogSubTabKey>("events");
@@ -101,8 +102,8 @@ const DeviceLogTab = ({ deviceId }: { deviceId?: string }) => {
             <ExportButton
               filename={exportConfig.filename}
               title={exportConfig.title}
-              columns={exportConfig.columns}
-              rows={exportConfig.rows}
+              columns={exportConfig.columns as ExportColumn<unknown>[]}
+              rows={exportConfig.rows as unknown[]}
             />
           </div>
         )}

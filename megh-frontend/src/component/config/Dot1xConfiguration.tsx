@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, PortSelect, RawOutput, Status, btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, RawOutput, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 // 802.1X port authentication (TR guide, chapter 23). The RADIUS server itself is on the RADIUS page.
 const Dot1xConfiguration = ({ deviceId }: { deviceId?: string }) => {

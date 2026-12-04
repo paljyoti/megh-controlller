@@ -1,4 +1,5 @@
-import { Panel, DataTable, KeyValueGrid, onOff, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, KeyValueGrid } from "./MonitorShared";
+import { onOff, text, useMonitor } from "./monitorHelpers";
 
 // Loop Protection = STP (live, "show spanning-tree") and ERPS. ERPS is kept separate from STP and
 // from LoopDetect. It cannot be read: "show erps ring <id>" needs a ring id and no documented

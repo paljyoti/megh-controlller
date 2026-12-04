@@ -1,4 +1,5 @@
-import { Panel, KeyValueGrid, RawOutput, onOff, text, useMonitor } from "./MonitorShared";
+import { Panel, KeyValueGrid, RawOutput } from "./MonitorShared";
+import { onOff, text, useMonitor } from "./monitorHelpers";
 
 // Live DHCP snooping state from "show ip dhcp snooping". The per-interface trust table had no rows
 // on the lab switch, so it is shown raw.

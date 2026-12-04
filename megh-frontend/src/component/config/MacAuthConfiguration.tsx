@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, PortSelect, RawOutput, Status, btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, RawOutput, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 // MAC authentication (TR guide, chapter 23). Uses the RADIUS server configured on the RADIUS page.
 // Dynamic-VLAN and auth-fail-action are documented as "not supported in the current version", so

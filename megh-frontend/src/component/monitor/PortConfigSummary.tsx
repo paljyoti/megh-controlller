@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { PortConfigData, PortsData } from "../../services/monitorApi";
-import { text } from "./MonitorShared";
+import { text } from "./monitorHelpers";
 import { NOT_REPORTED, UNAVAILABLE, aggregateLacpStatus, isNonLacpType, type PortConfigSource } from "./portConfig";
 import { LoadButton, RawBlock, RequestStatus } from "./DetailControls";
 import type { DetailRequests } from "./useDetailRequests";

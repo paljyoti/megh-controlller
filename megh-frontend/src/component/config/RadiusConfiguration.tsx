@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, RawOutput, Status, btnCls, dangerBtnCls, inputCls, useActionRunner, useSection } from "./configExtraShared";
+import { Card, Field, PageState, RawOutput, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, useActionRunner, useSection } from "./configExtraHelpers";
 
 // RADIUS server settings used by 802.1X and MAC authentication (TR guide, chapter 23).
 const RadiusConfiguration = ({ deviceId }: { deviceId?: string }) => {

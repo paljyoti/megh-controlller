@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Card, Field, PageState, PortSelect, Status, btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 // Port Violation = error-disable. Commands (confirmed on the switch / TR guide 15.2.6-15.2.7):
 //   show errdisable details               - state of every cause + auto-recovery status and interval

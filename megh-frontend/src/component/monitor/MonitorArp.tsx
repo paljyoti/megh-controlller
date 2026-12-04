@@ -1,4 +1,5 @@
-import { Panel, DataTable, RawOutput, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, RawOutput } from "./MonitorShared";
+import { useMonitor } from "./monitorHelpers";
 
 // Live ARP table ("show arp") and IPv6 neighbours ("show ipv6 neighbors"). IPv6 rows have never
 // been seen with real data, so they are shown raw rather than parsed into guessed columns.

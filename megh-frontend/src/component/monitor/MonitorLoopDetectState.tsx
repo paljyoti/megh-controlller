@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
-import { Panel, DataTable, KeyValueGrid, NA, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, KeyValueGrid } from "./MonitorShared";
+import { NA, text, useMonitor } from "./monitorHelpers";
 
 interface StoredPort {
   name: string;

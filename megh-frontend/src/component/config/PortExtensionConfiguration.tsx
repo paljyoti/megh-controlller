@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Card, Field, PageState, PortSelect, Status, btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 const longName = (s: string) => s.replace(/^GiE/, "gigabitEthernet").replace(/^TeE/, "tenGigabitEthernet");
 

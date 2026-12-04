@@ -1,4 +1,5 @@
-import { Panel, DataTable, KeyValueGrid, onOff, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, KeyValueGrid } from "./MonitorShared";
+import { onOff, text, useMonitor } from "./monitorHelpers";
 
 // Live PoE state from "show poe powersupply" and "show poe interfaces".
 const MonitorPoeState = ({ deviceId }: { deviceId?: string }) => {

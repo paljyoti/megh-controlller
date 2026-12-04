@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, PortSelect, RawOutput, Status, btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, RawOutput, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 // ERPS (TR guide, chapter 10). The switch has no command that lists rings/instances, so the
 // "Look up" box asks for a ring id / instance name and shows that one's live status.

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, PortSelect, RawOutput, Status, btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, RawOutput, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, targetBody, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 // "GiE0/1" (as printed by the switch) -> "gigabitEthernet0/1" (as the commands expect).
 const longName = (s: string) => s.replace(/^GiE/, "gigabitEthernet").replace(/^TeE/, "tenGigabitEthernet");

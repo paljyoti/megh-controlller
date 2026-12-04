@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Field, PageState, PortSelect, RawOutput, Status, btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "./configExtraShared";
+import { Card, Field, PageState, PortSelect, RawOutput, Status } from "./configExtraShared";
+import { btnCls, dangerBtnCls, inputCls, useActionRunner, usePortNames, useSection } from "./configExtraHelpers";
 
 // Port Mirroring = SPAN / RSPAN sessions (TR guide, chapter 4). Up to 7 sessions, one destination
 // port each, any number of source ports.

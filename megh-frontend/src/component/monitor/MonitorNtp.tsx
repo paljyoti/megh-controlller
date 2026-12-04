@@ -1,4 +1,5 @@
-import { Panel, DataTable, KeyValueGrid, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, KeyValueGrid } from "./MonitorShared";
+import { text, useMonitor } from "./monitorHelpers";
 
 const TALLY: Record<string, string> = { "*": "Selected (synced)", "+": "Candidate", "#": "Selected (distant)", o: "PPS peer", x: "Falseticker", ".": "Excess" };
 

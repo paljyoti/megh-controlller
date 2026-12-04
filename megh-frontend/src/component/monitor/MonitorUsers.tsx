@@ -1,4 +1,5 @@
-import { Panel, RawOutput, useMonitor } from "./MonitorShared";
+import { Panel, RawOutput } from "./MonitorShared";
+import { useMonitor } from "./monitorHelpers";
 
 // "show users": the lab switch returned only its header row, so the row format is unverified and
 // lines are shown raw. The command lists sessions (type, line, user, privilege, idle, host); it

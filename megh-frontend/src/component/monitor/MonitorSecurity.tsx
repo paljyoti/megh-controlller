@@ -1,4 +1,5 @@
-import { Panel, DataTable, KeyValueGrid, RawOutput, NA, onOff, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable, KeyValueGrid, RawOutput } from "./MonitorShared";
+import { NA, onOff, text, useMonitor } from "./monitorHelpers";
 
 // Live security state: port security ("show port-security brief"), 802.1X / MAC authentication
 // ("show dot1x all") and IP source guard ("show ip source binding", raw: row format unverified).

@@ -1,4 +1,5 @@
-import { Panel, DataTable, bytes, count, bitsPerSec, text, useMonitor } from "./MonitorShared";
+import { Panel, DataTable } from "./MonitorShared";
+import { bytes, count, bitsPerSec, text, useMonitor } from "./monitorHelpers";
 
 // Live per-port statistics from the switch's own CLI ("show interface brief", "show interface
 // counters", "show interface counters rate"), parsed by the backend.

@@ -22,7 +22,6 @@ const DETAIL_TABS: { key: DetailTabKey; label: string }[] = [
 const SwitchDetailTabs = ({
   telemetry,
   deviceId,
-  uptimeSeconds: _uptimeSeconds,
 }: {
   telemetry: TelemetryData | null;
   deviceId?: string;

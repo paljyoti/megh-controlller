@@ -1,4 +1,5 @@
-import { Panel, KeyValueGrid, RawOutput, text, useMonitor } from "./MonitorShared";
+import { Panel, KeyValueGrid, RawOutput } from "./MonitorShared";
+import { text, useMonitor } from "./monitorHelpers";
 
 // Live DHCP server state from "show ip dhcp-server status" and "show ip dhcp-server leases".
 // Lease rows have not been seen with real data (0 leases), so they are shown raw.
