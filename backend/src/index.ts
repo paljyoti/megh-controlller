@@ -103,6 +103,6 @@ startTopologyPoller();
 
 const PORT = process.env.PORT || 8082;
 
-app.listen(8082, "0.0.0.0", () => {
+app.listen(8082,  () => {
   console.log("server is successfully running on port", PORT);
 });

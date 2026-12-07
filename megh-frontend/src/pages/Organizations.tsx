@@ -1,14 +1,9 @@
-import {
-  Plus,
-  Building2,
-  Calendar,
-  Monitor,
-  Users,
-} from "lucide-react";
+import { Plus, Building2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, getUser } from "../services/api";
 import Pagination from "../component/Pagination";
+import { RowActionsMenu, ConfirmDeleteModal } from "../component/RowActions";
 import { usePaginatedQuery } from "../hooks/usePaginatedQuery";
 import type { PagedResponse } from "../hooks/usePaginatedQuery";
 
@@ -53,6 +48,52 @@ const Organizations = () => {
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
       setCreateError(axiosErr.response?.data?.message || "Failed to create");
+    }
+  };
+
+  // Row actions (SUPERADMIN only; the backend enforces this and blocks deleting a non-empty org).
+  const isSuper = user?.role === "SUPERADMIN";
+  const [editTarget, setEditTarget] = useState<Organization | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editError, setEditError] = useState("");
+  const [editLoading, setEditLoading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Organization | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const handleEdit = async () => {
+    if (!editTarget) return;
+    if (!editName.trim()) {
+      setEditError("Organization name is required");
+      return;
+    }
+    setEditLoading(true);
+    setEditError("");
+    try {
+      await api.updateOrg(editTarget.id, editName.trim());
+      setEditTarget(null);
+      fetchOrgs();
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setEditError(axiosErr.response?.data?.message || "Failed to update");
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    setDeleteError("");
+    try {
+      await api.deleteOrg(deleteTarget.id);
+      setDeleteTarget(null);
+      fetchOrgs();
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setDeleteError(axiosErr.response?.data?.message || "Failed to delete");
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -127,53 +168,108 @@ const Organizations = () => {
         </div>
       )}
 
-      {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mt-6">
-        {orgs.length === 0 ? (
-          <p className="text-gray-400 col-span-full text-center py-10">
-            No organizations yet
-          </p>
-        ) : (
-          orgs.map((org) => (
-            <div
-              key={org.id}
-              onClick={() => navigate(`/organizations/${org.id}`)}
-              className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-4 md:p-5 shadow-sm hover:shadow-md transition cursor-pointer"
-            >
-              <div className="flex justify-between items-start">
-                <div className="bg-purple-100 p-2 md:p-3 rounded-lg">
-                  <Building2 size={20} />
-                </div>
-              </div>
-
-              <h2 className="font-semibold mt-4 text-sm md:text-base">
-                {org.name}
-              </h2>
-
-              <div className="mt-4 space-y-2">
-                <div className="flex justify-between bg-gray-100 dark:bg-slate-700 p-2 rounded">
-                  <span className="flex items-center gap-2 text-sm">
-                    <Monitor size={14} /> Devices
-                  </span>
-                  <span>{org._count?.devices ?? "-"}</span>
-                </div>
-                <div className="flex justify-between bg-gray-100 dark:bg-slate-700 p-2 rounded">
-                  <span className="flex items-center gap-2 text-sm">
-                    <Users size={14} /> Users
-                  </span>
-                  <span>{org._count?.users ?? "-"}</span>
-                </div>
-              </div>
-
-              {org.createdAt && (
-                <div className="flex items-center gap-2 text-xs md:text-sm text-gray-500 mt-4">
-                  <Calendar size={16} />
-                  Created: {new Date(org.createdAt).toLocaleDateString()}
-                </div>
-              )}
+      {/* Edit Modal */}
+      {editTarget && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg dark:shadow-slate-900/50 w-full max-w-md p-6 border border-gray-200 dark:border-slate-700">
+            <h2 className="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+              Edit Organization
+            </h2>
+            {editError && <p className="text-red-500 text-sm mb-3">{editError}</p>}
+            <input
+              type="text"
+              placeholder="Organization Name"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              className="w-full border rounded-lg px-4 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setEditTarget(null)} className="px-4 py-2 text-sm border rounded-lg hover:bg-gray-100">
+                Cancel
+              </button>
+              <button
+                onClick={handleEdit}
+                disabled={editLoading}
+                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              >
+                {editLoading ? "Saving..." : "Save"}
+              </button>
             </div>
-          ))
-        )}
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          title="Delete Organization"
+          message={`Delete "${deleteTarget.name}"? This cannot be undone. Organizations that still have devices, users or departments cannot be deleted.`}
+          error={deleteError}
+          loading={deleteLoading}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleDelete}
+        />
+      )}
+
+      {/* Table */}
+      <div className="mt-6 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 dark:bg-slate-700 text-gray-600 dark:text-gray-300">
+            <tr>
+              <th className="text-left px-6 py-3">Organization Name</th>
+              <th className="text-left px-6 py-3">Total Devices</th>
+              <th className="text-left px-6 py-3">Total Users</th>
+              <th className="text-left px-6 py-3">Created Date</th>
+              {isSuper && <th className="text-right px-6 py-3">Actions</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {orgs.length === 0 ? (
+              <tr>
+                <td colSpan={isSuper ? 5 : 4} className="px-6 py-8 text-center text-gray-400">
+                  No organizations yet
+                </td>
+              </tr>
+            ) : (
+              orgs.map((org) => (
+                <tr
+                  key={org.id}
+                  onClick={() => navigate(`/organizations/${org.id}`)}
+                  className="hover:bg-gray-50 dark:hover:bg-slate-700 cursor-pointer"
+                >
+                  <td className="px-6 py-4 font-medium">
+                    <span className="flex items-center gap-3">
+                      <span className="bg-purple-100 p-2 rounded-lg text-gray-800">
+                        <Building2 size={16} />
+                      </span>
+                      {org.name}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">{org._count?.devices ?? "-"}</td>
+                  <td className="px-6 py-4">{org._count?.users ?? "-"}</td>
+                  <td className="px-6 py-4 text-gray-600">
+                    {org.createdAt ? new Date(org.createdAt).toLocaleDateString() : "-"}
+                  </td>
+                  {isSuper && (
+                    <td className="px-6 py-4 text-right">
+                      <RowActionsMenu
+                        label={org.name}
+                        onEdit={() => {
+                          setEditTarget(org);
+                          setEditName(org.name);
+                          setEditError("");
+                        }}
+                        onDelete={() => {
+                          setDeleteTarget(org);
+                          setDeleteError("");
+                        }}
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
 
       <div className="mt-6">

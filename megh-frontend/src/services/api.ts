@@ -355,6 +355,10 @@ export const api = {
 
   createOrg: (name: string) => apiClient.post("/orgs/create-orgs", { name }),
 
+  updateOrg: (orgId: string, name: string) => apiClient.patch(`/orgs/${orgId}`, { name }),
+
+  deleteOrg: (orgId: string) => apiClient.delete(`/orgs/${orgId}`),
+
   getOrgDetails: (orgId: string) => apiClient.get(`/orgs/${orgId}/details`),
 
   getOrgUsers: (orgId: string) => apiClient.get(`/orgs/${orgId}/users`),
@@ -365,6 +369,11 @@ export const api = {
 
   register: (data: Record<string, string>) =>
     apiClient.post("/user/register", data),
+
+  updateUser: (userId: string, data: { name?: string; email?: string; role?: string }) =>
+    apiClient.patch(`/user/${userId}`, data),
+
+  deleteUser: (userId: string) => apiClient.delete(`/user/${userId}`),
 
   getAllUsers: () => apiClient.get("/user/all"),
 
