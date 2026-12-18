@@ -4,6 +4,7 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import { Search } from "lucide-react";
 import { api } from "../../services/api";
+import { DASH_COLORS } from "./dashboardTheme";
 import "leaflet/dist/leaflet.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
@@ -28,7 +29,7 @@ interface MapDevice {
 }
 
 const statusColor = (status: string) =>
-  status === "online" ? "#16a34a" : status === "offline" ? "#dc2626" : "#6b7280";
+  status === "online" ? DASH_COLORS.online : status === "offline" ? DASH_COLORS.offline : DASH_COLORS.unknown;
 
 // Static markup only (no user text), so divIcon HTML is safe. Avoids Leaflet's default PNG
 // icons, which do not resolve under Vite bundling.
@@ -53,7 +54,7 @@ const markerIcon = (status: string) => {
 // when the dashboard grid item is resized.
 const FitAndResize = ({ points }: { points: [number, number][] }) => {
   const map = useMap();
-  const key = points.map((p) => p.join(",")).join("|");
+  const key = points.map((p) => p.join(",")).sort().join("|");
   useEffect(() => {
     if (points.length === 0) return;
     map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 14 });
@@ -86,17 +87,26 @@ const DeviceMap = () => {
 
   useEffect(() => {
     mounted.current = true;
-    api
-      .getMapDevices()
-      .then((res) => {
-        if (!mounted.current) return;
-        setDevices(res.data.data.devices);
-        setWithoutLocation(res.data.data.withoutLocation ?? 0);
-      })
-      .catch(() => mounted.current && setError("Failed to load device locations"))
-      .finally(() => mounted.current && setLoading(false));
+    const load = () => {
+      if (document.hidden) return;
+      api
+        .getMapDevices()
+        .then((res) => {
+          if (!mounted.current) return;
+          setDevices(res.data.data.devices);
+          setWithoutLocation(res.data.data.withoutLocation ?? 0);
+          setError("");
+        })
+        .catch(() => mounted.current && setError("Failed to load device locations"))
+        .finally(() => mounted.current && setLoading(false));
+    };
+    load();
+    const timer = setInterval(load, 15000);
+    document.addEventListener("visibilitychange", load);
     return () => {
       mounted.current = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
     };
   }, []);
 
@@ -120,7 +130,7 @@ const DeviceMap = () => {
     <div className="h-full flex flex-col bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h2 className="font-semibold text-gray-800 dark:text-gray-100">Device Location</h2>
+          <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Device Location</h2>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {visible.length} on map ({online} online, {visible.length - online} offline)
             {withoutLocation > 0 && ` · ${withoutLocation} without location`}

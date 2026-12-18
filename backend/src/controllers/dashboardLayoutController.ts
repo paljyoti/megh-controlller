@@ -21,6 +21,7 @@ const SECTION_IDS = new Set([
   "deviceHealth",
   "recentAlarms",
   "deviceMap",
+  "orgChart",
 ]);
 
 interface SectionInput {

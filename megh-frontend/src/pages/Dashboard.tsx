@@ -3,17 +3,22 @@ import { Responsive, WidthProvider, type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import {
-  PieChart,
-  Pie,
-  Cell,
   ResponsiveContainer,
-  Legend,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  LabelList,
 } from "recharts";
 import { Server, Building2, Activity, Bell, LayoutGrid, Save, RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../services/api";
+import { api, getUser } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 import StatCard from "../component/StatCard";
+import StatusPie from "../component/dashboard/StatusPie";
+import { DASH_COLORS, chartTooltipStyle } from "../component/dashboard/dashboardTheme";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -27,9 +32,10 @@ const DEFAULT_LAYOUT: Layout[] = [
   { i: "statDevices", x: 3, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
   { i: "statStatus", x: 6, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
   { i: "statAlarms", x: 9, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-  { i: "deviceMap", x: 0, y: 2, w: 8, h: 6, minW: 4, minH: 6 },
-  { i: "deviceHealth", x: 8, y: 2, w: 4, h: 6, minW: 2, minH: 3 },
-  { i: "recentAlarms", x: 0, y: 8, w: 12, h: 8, minW: 4, minH: 4 },
+  { i: "deviceHealth", x: 0, y: 2, w: 4, h: 5, minW: 2, minH: 4 },
+  { i: "deviceMap", x: 4, y: 2, w: 8, h: 5, minW: 4, minH: 5 },
+  { i: "orgChart", x: 0, y: 7, w: 12, h: 6, minW: 4, minH: 5 },
+  { i: "recentAlarms", x: 0, y: 13, w: 12, h: 7, minW: 4, minH: 4 },
 ];
 
 // Saved as [{ id, layout: { x, y, w, h } }] for the logged-in user. Unknown or missing ids fall
@@ -53,6 +59,12 @@ interface Device {
   orgs?: { id: string; name: string } | null;
 }
 
+interface Org {
+  id: string;
+  name: string;
+  _count?: { devices: number; users: number };
+}
+
 interface Alarm {
   id: string;
   type: string;
@@ -70,11 +82,8 @@ interface AlarmSummary {
   total: number;
 }
 
-const sparkOrgs = [{ v: 1 }, { v: 1 }, { v: 2 }, { v: 2 }, { v: 3 }, { v: 3 }, { v: 3 }];
-const sparkTotal = [{ v: 100 }, { v: 110 }, { v: 105 }, { v: 115 }, { v: 120 }, { v: 118 }, { v: 128 }];
-const sparkStatus = [{ v: 90 }, { v: 92 }, { v: 88 }, { v: 95 }, { v: 91 }, { v: 93 }, { v: 91 }];
-
-const HEALTH_COLORS = ["#22c55e", "#ef4444"];
+// How often the dashboard re-reads its data while the tab is visible.
+const REFRESH_MS = 15000;
 
 const severityDot: Record<string, string> = {
   critical: "bg-red-500",
@@ -83,10 +92,13 @@ const severityDot: Record<string, string> = {
 };
 
 const Dashboard = () => {
-  // const user = getUser();
+  // Same rule as the sidebar: only SUPERADMIN and ADMIN can open the Organizations page.
+  const canOpenOrgs = ["SUPERADMIN", "ADMIN"].includes(getUser()?.role ?? "");
   const navigate = useNavigate();
   const { theme } = useTheme();
   const [devices, setDevices] = useState<Device[]>([]);
+  // null when the caller may not list organizations (GET /orgs/all is SUPERADMIN only).
+  const [orgs, setOrgs] = useState<Org[] | null>(null);
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [alarmSummary, setAlarmSummary] = useState<AlarmSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,15 +122,28 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => {
-    Promise.all([
-      api.getAllDevices().then((res) => setDevices(res.data.data.devices)),
-      api
-        .getAllAlarms({ limit: 10})
-        .then((res) => setAlarms(res.data.data.alarms)),
-      api.getAlarmSummary().then((res) => setAlarmSummary(res.data.data)),
-    ])
-      .catch((err) => console.error("Dashboard data fetch failed:", err))
-      .finally(() => setLoading(false));
+    let active = true;
+    // A failed request keeps the values already on screen; the next refresh tries again.
+    const load = () =>
+      Promise.allSettled([
+        api.getAllDevices().then((res) => active && setDevices(res.data.data.devices)),
+        // 403 for ADMIN/USER, which leaves orgs null.
+        api.getAllOrgs().then((res) => active && setOrgs(res.data.data.orgs)),
+        api.getAllAlarms({ limit: 10 }).then((res) => active && setAlarms(res.data.data.alarms)),
+        api.getAlarmSummary().then((res) => active && setAlarmSummary(res.data.data)),
+      ]).finally(() => active && setLoading(false));
+
+    const refresh = () => {
+      if (!document.hidden) load();
+    };
+    load();
+    const timer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const totalDevices = devices.length;
@@ -136,11 +161,31 @@ const Dashboard = () => {
   });
   const orgData = Array.from(orgMap.values());
 
+  // The organization list includes organizations with no devices. Without it (ADMIN/USER), fall
+  // back to the organizations found on the visible devices.
+  const totalOrgs = orgs ? orgs.length : orgData.length;
+  const orgChartData = orgs
+    ? orgs.map((o) => ({ name: o.name, up: orgMap.get(o.name)?.up ?? 0, down: orgMap.get(o.name)?.down ?? 0 }))
+    : orgData.map((o) => ({ name: o.name, up: o.up, down: o.down }));
+
   const healthData = [
-    { name: "Online", value: onlineDevices },
-    { name: "Offline", value: offlineDevices },
+    { name: "Online", value: onlineDevices, color: DASH_COLORS.online },
+    { name: "Offline", value: offlineDevices, color: DASH_COLORS.offline },
+  ];
+  // Inactive = every alarm that is no longer active (acknowledged or resolved).
+  const activeAlarms = alarmSummary?.active ?? 0;
+  const alarmData = [
+    { name: "Active", value: activeAlarms, color: DASH_COLORS.alarmActive },
+    { name: "Inactive", value: Math.max((alarmSummary?.total ?? 0) - activeAlarms, 0), color: DASH_COLORS.alarmInactive },
   ];
   const isDark = theme === "dark";
+  const segmentLabel = ({ x, y, width, height, value }: { x?: unknown; y?: unknown; width?: unknown; height?: unknown; value?: unknown }) =>
+    Number(value) > 0 && Number(height) >= 14 ? (
+      <text x={Number(x) + Number(width) / 2} y={Number(y) + Number(height) / 2} textAnchor="middle" dominantBaseline="central" fill="#ffffff" fontSize={11} fontWeight={600}>
+        {String(value)}
+      </text>
+    ) : null;
+  const axisTick = { fontSize: 11, fill: isDark ? "#cbd5e1" : "#64748b" };
 
   if (loading || !layoutLoaded) {
     return (
@@ -206,6 +251,21 @@ const Dashboard = () => {
     <div className={`h-full [&>div]:h-full ${editing ? "pointer-events-none cursor-move" : ""}`}>{child}</div>
   );
 
+  // Makes a dashboard section open an existing page. (Edit mode already ignores clicks inside
+  // sections, see sectionBody.)
+  const linkTo = (path: string, label: string, child: React.ReactNode) => (
+    <div
+      role="link"
+      tabIndex={0}
+      aria-label={label}
+      onClick={() => navigate(path)}
+      onKeyDown={(e) => e.key === "Enter" && navigate(path)}
+      className="h-full cursor-pointer rounded-xl [&>div]:h-full transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+    >
+      {child}
+    </div>
+  );
+
   return (
     <div className="space-y-2">
 
@@ -234,26 +294,33 @@ const Dashboard = () => {
       >
         <div key="statOrgs">
           {sectionBody(
-            <StatCard
-              title="Total Organizations"
-              value={orgData.length}
-              subtitle="Registered Organizations"
-              icon={<Building2 size={20} />}
-              color="purple"
-              sparkData={sparkOrgs}
-            />
+            (() => {
+              const card = (
+                <StatCard
+                  title="Total Organizations"
+                  value={totalOrgs}
+                  subtitle="Registered Organizations"
+                  icon={<Building2 size={20} />}
+                  color="purple"
+                />
+              );
+              return canOpenOrgs ? linkTo("/organizations", "Open organizations", card) : card;
+            })()
           )}
         </div>
         <div key="statDevices">
           {sectionBody(
-            <StatCard
-              title="Total Devices"
-              value={totalDevices}
-              subtitle="All Registered Devices"
-              icon={<Server size={20} />}
-              color="blue"
-              sparkData={sparkTotal}
-            />
+            linkTo(
+              "/devices",
+              "Open devices",
+              <StatCard
+                title="Total Devices"
+                value={totalDevices}
+                subtitle="All Registered Devices"
+                icon={<Server size={20} />}
+                color="blue"
+              />
+            )
           )}
         </div>
         <div key="statStatus">
@@ -264,7 +331,6 @@ const Dashboard = () => {
               subtitle={`${onlinePct}% online`}
               icon={<Activity size={20} />}
               color="green"
-              sparkData={sparkStatus}
             />
           )}
         </div>
@@ -295,57 +361,112 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Device Health */}
+        {/* Device Status */}
         <div key="deviceHealth">
           {sectionBody(
-        <div className="h-full bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-3 transition-colors">
-          <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-1">
-            Device Health
-          </h2>
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={healthData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={40}
-                  outerRadius={68}
-                  dataKey="value"
-                  stroke="none"
-                  startAngle={90}
-                  endAngle={-270}   
-                  label={({ name, value, x, y }) => (
-                    <text x={x} y={y} textAnchor="middle" fill={isDark ? "#d1d5db" : "#374151"} fontSize={10}>
-                      <tspan x={x} dy={0}>{name}</tspan>
-                      <tspan x={x} dy={12} fontWeight="bold">{value}</tspan>
-                    </text>
-                  )}
-                  labelLine={{ stroke: isDark ? "#6b7280" : "#9ca3af", strokeWidth: 1 }}
-                >
-                  {healthData.map((_entry, index) => (
-                    <Cell key={index} fill={HEALTH_COLORS[index]} />
-                  ))}
-                </Pie>
-                <Legend
-                  wrapperStyle={{ fontSize: 10, paddingTop: 4 }}
-                  formatter={(value) => <span className="text-gray-600 dark:text-gray-300">{value}</span>}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+            linkTo(
+              "/devices",
+              "Open devices",
+              <StatusPie
+                title="Device Status"
+                subtitle="Online and offline devices"
+                data={healthData}
+                isDark={isDark}
+                emptyText="No devices yet."
+              />
+            )
+          )}
         </div>
+
+        {/* Organization-wise data and alarm status share one grid section */}
+        <div key="orgChart">
+          {sectionBody(
+            <div className="h-full grid gap-3 overflow-auto grid-cols-1 md:grid-cols-2 auto-rows-[minmax(280px,1fr)]">
+              <div
+                {...(canOpenOrgs && {
+                  role: "link",
+                  tabIndex: 0,
+                  "aria-label": "Open organizations",
+                  onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && navigate("/organizations"),
+                  // A click on the chart's scrollbar (target = the scroller itself) or the end of a
+                  // text selection must not navigate; bars, tooltips and hovering are unaffected.
+                  onClick: (e: React.MouseEvent) => {
+                    if ((e.target as HTMLElement).dataset?.scroller) return;
+                    if (window.getSelection()?.toString()) return;
+                    navigate("/organizations");
+                  },
+                })}
+                className={`min-w-0 min-h-0 flex flex-col bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 transition-colors ${
+                  canOpenOrgs ? "cursor-pointer hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" : ""
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Organization Overview</h2>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Up and down devices per organization</p>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-gray-600 dark:text-gray-300">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: DASH_COLORS.online }} /> UP Devices
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: DASH_COLORS.offline }} /> DOWN Devices
+                    </span>
+                  </div>
+                </div>
+                {orgChartData.length === 0 ? (
+                  <p className="text-sm text-gray-400 dark:text-gray-500">No organization data.</p>
+                ) : (
+                  // Vertical bars; scrolls sideways once there are too many organizations to fit.
+                  <div data-scroller="true" className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden">
+                    <div className="h-full" style={{ minWidth: orgChartData.length * 90 }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={orgChartData} margin={{ top: 18, right: 8, left: -24, bottom: 0 }} barGap={4}>
+                          <CartesianGrid vertical={false} stroke={isDark ? "#334155" : "#e5e7eb"} />
+                          <XAxis
+                            dataKey="name"
+                            interval={0}
+                            tickLine={false}
+                            axisLine={{ stroke: isDark ? "#475569" : "#e2e8f0" }}
+                            tick={axisTick}
+                            tickFormatter={(name: string) => (name.length > 12 ? `${name.slice(0, 11)}…` : name)}
+                          />
+                          <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={axisTick} />
+                          <Tooltip
+                            cursor={{ fill: isDark ? "#33415566" : "#f1f5f9" }}
+                            contentStyle={chartTooltipStyle(isDark)}
+                          />
+                          {/* Stacked: the bar's total height is the organization's device count. */}
+                          <Bar dataKey="up" name="UP Devices" stackId="status" fill={DASH_COLORS.online} maxBarSize={36} isAnimationActive={false}>
+                            <LabelList dataKey="up" content={segmentLabel} />
+                          </Bar>
+                          <Bar dataKey="down" name="DOWN Devices" stackId="status" fill={DASH_COLORS.offline} maxBarSize={36} radius={[6, 6, 0, 0]} isAnimationActive={false}>
+                            <LabelList dataKey="down" content={segmentLabel} />
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <StatusPie
+                title="Alarm Status"
+                subtitle="Active and inactive alarms"
+                data={alarmData} isDark={isDark} emptyText="No alarms." />
+            </div>
           )}
         </div>
 
         {/* Recent Alarms */}
         <div key="recentAlarms">
           {sectionBody(
-      <div className="h-full overflow-auto bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-5 transition-colors">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-gray-800 dark:text-gray-100">
-            Recent Alarms
-          </h2>
+      <div className="h-full flex flex-col bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 transition-colors">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Recent Alarms</h2>
+            <p className="text-xs text-gray-400 dark:text-gray-500">Latest 10 alarms</p>
+          </div>
           <button
             onClick={() => navigate("/alarms/active")}
             className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
@@ -353,29 +474,40 @@ const Dashboard = () => {
             View All
           </button>
         </div>
-        <div className="space-y-3">
-          {alarms.length === 0 && (
+        <div className="flex-1 min-h-0 overflow-auto">
+          {alarms.length === 0 ? (
             <p className="text-sm text-gray-400 dark:text-gray-500">No active alarms.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-gray-50 dark:bg-slate-700 text-xs text-gray-500 dark:text-gray-300">
+                <tr>
+                  <th className="text-left font-medium px-3 py-2">Severity</th>
+                  <th className="text-left font-medium px-3 py-2">Message</th>
+                  <th className="text-left font-medium px-3 py-2">Device</th>
+                  <th className="text-left font-medium px-3 py-2">Type</th>
+                  <th className="text-right font-medium px-3 py-2">Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                {alarms.map((alarm) => (
+                  <tr key={alarm.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/50">
+                    <td className="px-3 py-2.5">
+                      <span className="flex items-center gap-2 capitalize text-gray-600 dark:text-gray-300">
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${severityDot[alarm.severity]}`} />
+                        {alarm.severity}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-gray-800 dark:text-gray-200">{alarm.message}</td>
+                    <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400">{alarm.device?.name}</td>
+                    <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400">{alarm.type}</td>
+                    <td className="px-3 py-2.5 text-right text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                      {new Date(alarm.triggeredAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-          {alarms.map((alarm) => (
-            <div
-              key={alarm.id}
-              className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors"
-            >
-              <div className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ${severityDot[alarm.severity]}`} />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                  {alarm.message}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  {alarm.device?.name} &middot; {alarm.type}
-                </p>
-              </div>
-              <span className="text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap">
-                {new Date(alarm.triggeredAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            </div>
-          ))}
         </div>
       </div>
           )}
