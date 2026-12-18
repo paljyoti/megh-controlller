@@ -10,7 +10,7 @@ import TopologyToolbar from "./TopologyToolbar";
 import NetworkDetailsPanel, { type DetailSelection } from "./NetworkDetailsPanel";
 import PortEndpointsPanel from "./PortEndpointsPanel";
 import { LinkEdge, StubNode, SwitchNode, GroupNode, OrgNode, RootNode, EndpointsNode, TreeEdge, type GraphFlowNode, type LinkFlowEdge, type TreeFlowEdge } from "./NetworkGraphParts";
-import { LOC_H, LOC_W, ORG_H, ORG_W, ROOT_H, ROOT_W, TONE_STROKE, buildEndpoints, graphSignature, hierarchyLinks, laneOffsets, layoutGraph, markGraph, sizeOf, type GraphLayout } from "./networkGraphModel";
+import { ORG_H, ORG_W, ROOT_H, ROOT_W, TONE_STROKE, buildEndpoints, graphSignature, hierarchyLinks, laneOffsets, layoutGraph, markGraph, sizeOf, type GraphLayout } from "./networkGraphModel";
 import { kpiScope, resolveSelection, type Filters, type Selection } from "./hierarchyModel";
 
 // Physical network tab: the LLDP links between switches, one box per location. Links come only from
@@ -214,24 +214,8 @@ const Inner = ({
     for (const o of layout.orgs) {
       out.push({ id: `org:${o.id}`, type: "org", position: at(`org:${o.id}`), width: ORG_W, height: ORG_H, ...fixed, zIndex: 2, data: { name: o.name, locations: o.locations, switches: o.switches } });
     }
-    for (const box of layout.groups) {
-      const g = view.groups.find((x) => x.id === box.id);
-      out.push({
-        id: `grp:${box.id}`,
-        type: "location",
-        position: at(`grp:${box.id}`),
-        width: LOC_W,
-        height: LOC_H,
-        ...fixed,
-        zIndex: 2,
-        data: {
-          label: g?.label ?? "Other locations",
-          note: g?.labelNote ?? null,
-          selected: box.selected,
-          switches: view.nodes.filter((n) => n.kind === "switch" && !n.outsideSelection && layout.groupOfNode.get(n.id) === box.id).length,
-        },
-      });
-    }
+    // Location nodes are not drawn (display only): switches hang directly under their organization.
+    // The layout is unchanged, so every switch keeps the position the layout gave it.
     for (const n of view.nodes) {
       const base = {
         id: n.id,
@@ -277,10 +261,14 @@ const Inner = ({
       minX = Math.min(minX, q.x);
       maxX = Math.max(maxX, q.x + sizeOf(n).w);
     }
+    const orgOfGroup = new Map(layout.groups.map((g) => [`grp:${g.id}`, `org:${g.orgId}`]));
     let slotL = 0;
     let slotR = 0;
     const treeEdges: TreeFlowEdge[] = [
-      ...hierarchyLinks(view, layout).map((h) => ({
+      ...hierarchyLinks(view, layout)
+        .filter((h) => !h.target.startsWith("grp:")) // no organization → location link
+        .map((h) => (h.source.startsWith("grp:") ? { ...h, id: h.id.replace(/^h:loc:/, "h:org-sw:"), source: orgOfGroup.get(h.source) ?? h.source } : h)) // location → switch becomes organization → switch
+        .map((h) => ({
         id: h.id,
         source: h.source,
         target: h.target,
