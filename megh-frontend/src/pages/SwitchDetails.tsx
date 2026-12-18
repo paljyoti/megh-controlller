@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
-import { api, canSendCommands } from "../services/api";
+import { api } from "../services/api";
 import type { DeviceInfo, TelemetryData, StatusData } from "../types/device";
 import SwitchDetailTabs from "./SwitchDetailTabs";
 
@@ -32,9 +32,6 @@ const SwitchDetails = () => {
   const [telemetry, setTelemetry] = useState<TelemetryData | null>(null);
   const [statusData, setStatusData] = useState<StatusData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [command, setCommand] = useState("");
-  const [commandMode, setCommandMode] = useState<"exec" | "config">("exec");
-  const [commandResult, setCommandResult] = useState("");
 
   useEffect(() => {
     if (!switchId) return;
@@ -67,18 +64,6 @@ const SwitchDetails = () => {
 
     fetchData();
   }, [switchId]);
-
-  const handleSendCommand = async () => {
-    if (!switchId || !command.trim()) return;
-    try {
-      const res = await api.sendCommand(switchId, command.trim(), commandMode);
-      setCommandResult(`Command sent. Request ID: ${res.data.data.requestId}`);
-      setCommand("");
-    } catch (err) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setCommandResult(message || "Failed to send command");
-    }
-  };
 
   if (loading) {
     return (
@@ -136,45 +121,6 @@ const SwitchDetails = () => {
         deviceId={switchId}
         uptimeSeconds={statusData?.latestRecord?.uptime ? parseInt(statusData.latestRecord.uptime) : undefined}
       />
-
-      {/* Command Section - only for ADMIN/SUPERADMIN */}
-      {canSendCommands() && (
-        <>
-          <hr className="border-gray-200 dark:border-slate-700" />
-          <div>
-            <h2 className="text-blue-700 dark:text-blue-400 font-bold text-base mb-4">
-              Send Command
-            </h2>
-            <div className="flex gap-3">
-              <select
-                value={commandMode}
-                onChange={(e) => setCommandMode(e.target.value as "exec" | "config")}
-                title="exec: show/diagnostic commands. config: commands that change running-config."
-                className="border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="exec">Exec</option>
-                <option value="config">Config</option>
-              </select>
-              <input
-                type="text"
-                value={command}
-                onChange={(e) => setCommand(e.target.value)}
-                placeholder="Enter command..."
-                className="flex-1 border border-gray-300 dark:border-slate-600 rounded-lg px-4 py-2 text-sm bg-white dark:bg-slate-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <button
-                onClick={handleSendCommand}
-                className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
-              >
-                Send
-              </button>
-            </div>
-            {commandResult && (
-              <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{commandResult}</p>
-            )}
-          </div>
-        </>
-      )}
     </div>
   );
 };

@@ -11,11 +11,13 @@ export function Panel<T>({
   title,
   hook,
   note,
+  hideRefresh = false,
   children,
 }: {
   title: string;
   hook: { state: MonitorState<T>; refreshing: boolean; reload: () => void };
   note?: string;
+  hideRefresh?: boolean; // the caller provides its own Refresh button
   children: (data: T) => ReactNode;
 }) {
   const { state, refreshing, reload } = hook;
@@ -30,6 +32,7 @@ export function Panel<T>({
             </p>
           )}
         </div>
+        {!hideRefresh && (
         <button
           onClick={reload}
           disabled={refreshing}
@@ -38,6 +41,7 @@ export function Panel<T>({
           <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           Refresh
         </button>
+        )}
       </div>
 
       {note && <p className="text-xs text-gray-500 dark:text-gray-400">{note}</p>}

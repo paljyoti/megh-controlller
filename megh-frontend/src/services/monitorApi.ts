@@ -5,7 +5,7 @@ import apiClient from "./api";
 
 export type MonitorSectionKey =
   | "ports" | "poe" | "lldp" | "loopdetect" | "loopprotection" | "arp"
-  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver" | "portconfig";
+  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver" | "portconfig" | "temperature";
 
 export interface MonitorError {
   command: string;
@@ -305,6 +305,16 @@ export interface MonitorDataMap {
   users: UsersData;
   dhcpserver: DhcpServerData;
   portconfig: PortConfigData;
+  temperature: TemperatureData;
+}
+
+// "show temperature": every value is null when the switch did not report it.
+export interface TemperatureData {
+  current: number | null;
+  status: string | null;
+  warningTrigger: number | null;
+  warningClear: number | null;
+  shutdown: number | null;
 }
 
 export const monitorApi = {

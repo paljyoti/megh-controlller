@@ -2,6 +2,7 @@ interface TemperatureGaugeProps {
   value: number;
   min?: number;
   max?: number;
+  compact?: boolean; // smaller box (120px) for the Overview cards
 }
 
 const cx = 100;
@@ -26,7 +27,7 @@ const describeArc = (radius: number, startAngle: number, endAngle: number) => {
 const valueToAngle = (value: number, min: number, max: number) =>
   180 - ((value - min) / (max - min)) * 180;
 
-const TemperatureGauge = ({ value, min = 0, max = 125 }: TemperatureGaugeProps) => {
+const TemperatureGauge = ({ value, min = 0, max = 125, compact = false }: TemperatureGaugeProps) => {
   const clamped = Math.min(Math.max(value, min), max);
   const needleAngle = valueToAngle(clamped, min, max);
   const needleEnd = polarToCartesian(r - 14, needleAngle);
@@ -37,7 +38,7 @@ const TemperatureGauge = ({ value, min = 0, max = 125 }: TemperatureGaugeProps) 
   const ticks = [min, min + (max - min) * 0.25, min + (max - min) * 0.5, min + (max - min) * 0.75, max];
 
   return (
-    <div className="h-40 w-40 relative">
+    <div className={`relative ${compact ? "h-[120px] w-[120px]" : "h-40 w-40"}`}>
       <svg viewBox="0 0 200 115" className="w-full h-full overflow-visible">
         <path
           d={describeArc(r, 180, valueToAngle(greenEnd, min, max))}
@@ -87,8 +88,8 @@ const TemperatureGauge = ({ value, min = 0, max = 125 }: TemperatureGaugeProps) 
         />
         <circle cx={cx} cy={cy} r="4" fill="#2563eb" />
       </svg>
-      <div className="absolute inset-x-0 bottom-3 flex justify-center">
-        <span className="text-blue-600 font-semibold text-lg">
+      <div className={`absolute inset-x-0 flex justify-center ${compact ? "bottom-0" : "bottom-3"}`}>
+        <span className={`text-blue-600 font-semibold ${compact ? "text-base" : "text-lg"}`}>
           {clamped.toFixed(1)} °C
         </span>
       </div>                          

@@ -3,6 +3,7 @@ import {
   parseLoopDetect, parseSpanningTree, parseArp, parsePortSecurityBrief, parseDot1x, parseDhcpSnooping,
   parseDhcpServerStatus, parseDhcpServerLeases, parseNtpStatus, parseClock, bodyLines,
 } from "./monitorParsers.js";
+import { parseTemperature } from "./temperatureParser.js";
 import { parseLldpNeighbors } from "../topology/lldpParser.js";
 import { parsePortChannelBrief, parseVlanInterfaces, parseShowPortChannel, parseShowVlanAll } from "./portConfigParsers.js";
 
@@ -16,7 +17,7 @@ export const MONITOR_VERIFIED_MODELS = new Set<string>(["TR-MS2910-P"]);
 
 export type MonitorSectionKey =
   | "ports" | "poe" | "lldp" | "loopdetect" | "loopprotection" | "arp"
-  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver" | "portconfig";
+  | "security" | "igmp" | "dhcpsnooping" | "ntp" | "users" | "dhcpserver" | "portconfig" | "temperature";
 
 type Outputs = Record<string, string>;
 
@@ -63,6 +64,11 @@ export const MONITOR_SECTIONS: Record<MonitorSectionKey, SectionDef> = {
       portChannel: o.channels === undefined ? null : parseShowPortChannel(o.channels),
       vlan: o.vlans === undefined ? null : parseShowVlanAll(o.vlans),
     }),
+  },
+  // Current switch temperature and its configured warning / shutdown levels (read-only).
+  temperature: {
+    commands: { temperature: "show temperature" },
+    build: (o) => parseTemperature(o.temperature ?? ""),
   },
   poe: {
     commands: { supply: "show poe powersupply", interfaces: "show poe interfaces" },
