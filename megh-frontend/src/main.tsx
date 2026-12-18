@@ -12,6 +12,8 @@ import Login from "./pages/Login";
 import SwitchDetails from "./pages/SwitchDetails";
 import Alarms from "./pages/Alarms";
 import PlaceholderPage from "./pages/PlaceholderPage";
+import Performance from "./pages/Performance";
+import Traffic from "./pages/Traffic";
 import Topology from "./pages/Topology";
 import { ThemeProvider } from "./context/ThemeContext";
 
@@ -39,8 +41,8 @@ const router = createBrowserRouter([
       { path: "devices/:switchId", element: <SwitchDetails /> },
       { path: "users", element: <Users /> },
       { path: "topology", element: <Topology /> },
-      { path: "monitoring/performance", element: <PlaceholderPage title="Performance Monitoring" /> },
-      { path: "monitoring/traffic", element: <PlaceholderPage title="Traffic Monitoring" /> },
+      { path: "monitoring/performance", element: <Performance /> },
+      { path: "monitoring/traffic", element: <Traffic /> },
       { path: "alarms/active", element: <Alarms /> },
       { path: "alarms/history", element: <PlaceholderPage title="Alarm History" /> },
     ],

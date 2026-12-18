@@ -34,6 +34,7 @@ const menuItems: MenuItem[] = [
   { label: "Devices", icon: <Cpu size={18} />, path: "/devices" },
   { label: "Topology", icon: <Network size={18} />, path: "/topology" },
 
+  // Monitoring menu hidden from the sidebar only; its routes/pages (/monitoring/performance, /monitoring/traffic) still exist.
   // {
   //   label: "Monitoring",
   //   icon: <Activity size={18} />,
