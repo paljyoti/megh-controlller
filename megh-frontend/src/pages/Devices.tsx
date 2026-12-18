@@ -79,16 +79,12 @@ const DevicesPage: React.FC = () => {
   // server page by page), not just the page on screen — otherwise it would silently miss rows.
   const fetchAllForExport = () => fetchAllPages<Device>(fetchPage, filters);
   const exportColumns: ExportColumn<Device>[] = [
-    { header: "Device", accessor: (d) => d.name || d.serialNumber },
+    { header: "Hostname", accessor: (d) => d.name || d.serialNumber },
     { header: "Serial Number", accessor: (d) => d.serialNumber },
     { header: "IP", accessor: (d) => d.ipAddress || "-" },
     { header: "Model", accessor: (d) => d.model || "-" },
     { header: "MAC Address", accessor: (d) => d.macAddress || "-" },
     { header: "Firmware version", accessor: (d) => d.softwareVersion || "-" },
-    ...(user?.role !== "USER"
-      ? [{ header: "Organization", accessor: (d: Device) => d.orgs?.name || "-" }]
-      : []),
-    { header: "Assigned To", accessor: (d) => d.assignedTo?.name || "-" },
     { header: "Status", accessor: (d) => d.status },
   ];
 
@@ -177,16 +173,12 @@ const DevicesPage: React.FC = () => {
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 dark:bg-slate-700 text-gray-600 dark:text-gray-300">
                 <tr>
-                  <th className="px-6 py-3 text-left">Device</th>
-                  <th className="px-6 py-3 text-left">Serial Number</th>
-                  <th className="px-6 py-3 text-left">IP</th>
-                  <th className="px-6 py-3 text-left">Model</th>
+                  <th className="px-6 py-3 text-left">Hostname</th>
                   <th className="px-6 py-3 text-left">MAC Address</th>
+                  <th className="px-6 py-3 text-left">IP</th>
+                  <th className="px-6 py-3 text-left">Serial Number</th>
+                  <th className="px-6 py-3 text-left">Model</th>
                   <th className="px-6 py-3 text-left">Firmware version</th>
-                  {user?.role !== "USER" && (
-                    <th className="px-6 py-3 text-left">Organization</th>
-                  )}
-                  <th className="px-6 py-3 text-left">Assigned To</th>
                   <th className="px-6 py-3 text-left">Status</th>
                   {user?.role !== "USER" && <th className="px-6 py-3 text-left">Location</th>}
                 </tr>
@@ -194,19 +186,19 @@ const DevicesPage: React.FC = () => {
               <tbody className="divide-y">
                 {q.loading && paginatedDevices.length === 0 ? (
                   <tr>
-                    <td colSpan={user?.role !== "USER" ? 10 : 8} className="px-6 py-8 text-center text-gray-400">
+                    <td colSpan={user?.role !== "USER" ? 8 : 7} className="px-6 py-8 text-center text-gray-400">
                       Loading...
                     </td>
                   </tr>
                 ) : q.error ? (
                   <tr>
-                    <td colSpan={user?.role !== "USER" ? 10 : 8} className="px-6 py-8 text-center text-red-500">
+                    <td colSpan={user?.role !== "USER" ? 8 : 7} className="px-6 py-8 text-center text-red-500">
                       {q.error}
                     </td>
                   </tr>
                 ) : paginatedDevices.length === 0 ? (
                   <tr>
-                    <td colSpan={user?.role !== "USER" ? 10 : 8} className="px-6 py-8 text-center text-gray-400">
+                    <td colSpan={user?.role !== "USER" ? 8 : 7} className="px-6 py-8 text-center text-gray-400">
                       No devices found
                     </td>
                   </tr>
@@ -220,19 +212,11 @@ const DevicesPage: React.FC = () => {
                       <td className="px-6 py-4 font-medium">
                         {device.name || device.serialNumber}
                       </td>
-                      <td className="px-6 py-4">{device.serialNumber}</td>
+                      <td className="px-6 py-4">{device.macAddress || "-"}</td>    
                       <td className="px-6 py-4">{device.ipAddress || "-"}</td>
+                      <td className="px-6 py-4">{device.serialNumber}</td>
                       <td className="px-6 py-4">{device.model || "-"}</td>
-                      <td className="px-6 py-4">{device.macAddress || "-"}</td>
                       <td className="px-6 py-4">{device.softwareVersion || "-"}</td>
-                      {user?.role !== "USER" && (
-                        <td className="px-6 py-4">
-                          {device.orgs?.name || "-"}
-                        </td>
-                      )}
-                      <td className="px-6 py-4">
-                        {device.assignedTo?.name || "-"}
-                      </td>
                       <td className="px-6 py-4">
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
