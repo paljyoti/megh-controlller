@@ -12,20 +12,20 @@ export const verifyUser = asyncHandlers(
     if (!token) {
       throw new ApiError(401, "unauthorized request");
     }
-    const decoded_token = jwt.verify(
-      token,
-      
-      process.env.ACCESS_TOKEN_SECRET as string
-    );
-
-  
+    let decoded_token: string | jwt.JwtPayload;
+    try {
+      decoded_token = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string);
+    } catch {
+      // Expired, malformed or badly signed token: always 401, never the raw jwt error.
+      throw new ApiError(401, "Invalid or expired token");
+    }
 
     if (
       !decoded_token ||
       typeof decoded_token !== "object" ||
       !("id" in decoded_token)
     ) {
-      throw new ApiError(402, "couldn't decode the token");
+      throw new ApiError(401, "Invalid or expired token");
     }
 
     const user = await prisma.user.findFirst({
@@ -45,7 +45,7 @@ export const verifyUser = asyncHandlers(
     });
 
     if (!user) {
-      throw new ApiError(404, "user not found of authorization token");
+      throw new ApiError(401, "Invalid or expired token");
     }
 
     req.user = user;

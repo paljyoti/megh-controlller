@@ -200,9 +200,15 @@ export const getAllUser = asyncHandlers(async (req: newReq, res: Response) => {
 
   let where = {};
   if (req.user.role === "ADMIN") {
-    where = { organizationId: req.user.orgs?.id };
+    // Prisma ignores an undefined filter, which would list every user: fail closed instead.
+    const orgId = req.user.orgs?.id;
+    if (!orgId) throw new ApiError(403, "Admin is not assigned to an organization");
+    where = { organizationId: orgId };
   } else if (req.user.role === "USER") {
     throw new ApiError(403, "Users cannot view user list");
+  } else if (req.user.role !== "SUPERADMIN") {
+    // Only SUPERADMIN may list every user; an unknown or unsupported role fails closed.
+    throw new ApiError(403, "Not allowed to view user list");
   }
 
   const users = await client.user.findMany({

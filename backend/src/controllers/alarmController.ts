@@ -9,11 +9,13 @@ import type { newReq } from "../schema/types.js";
 // ADMIN sees their org's devices, USER sees only devices assigned to them.
 const deviceWhereForUser = (req: newReq) => {
   if (!req.user) throw new ApiError(401, "unauthorized request");
+  if (req.user.role === "SUPERADMIN") return {};
   if (req.user.role === "ADMIN" && req.user.orgs?.id) {
     return { organizationId: req.user.orgs.id };
   }
-  if (req.user.role === "USER") return { assignedToId: req.user.id };
-  return {};
+  if (req.user.role === "USER" && req.user.id) return { assignedToId: req.user.id };
+  // ADMIN without an organisation, or an unknown role: no access (fail closed).
+  throw new ApiError(403, "Not allowed to access alarms");
 };
 
 // GET /api/v1/alarm?status=active&severity=critical&limit=50&page=1
@@ -65,7 +67,7 @@ export const getDeviceAlarms = asyncHandlers(async (req: newReq, res: Response) 
   if (!deviceId) throw new ApiError(400, "Missing route parameter: id");
 
   const device = await prisma.device.findFirst({
-    where: { OR: [{ id: deviceId }, { serialNumber: deviceId }] },
+    where: { AND: [{ OR: [{ id: deviceId }, { serialNumber: deviceId }] }, deviceWhereForUser(req)] },
   });
   if (!device) throw new ApiError(404, "Device not found");
 
@@ -84,7 +86,8 @@ export const acknowledgeAlarm = asyncHandlers(async (req: newReq, res: Response)
   const alarmId = req.params.id;
   if (!alarmId) throw new ApiError(400, "Missing route parameter: id");
 
-  const alarm = await prisma.alarm.findUnique({ where: { id: alarmId } });
+  // Scoped lookup: an alarm outside the caller's devices is reported as not found.
+  const alarm = await prisma.alarm.findFirst({ where: { id: alarmId, device: deviceWhereForUser(req) } });
   if (!alarm) throw new ApiError(404, "Alarm not found");
 
   const updated = await prisma.alarm.update({
@@ -96,10 +99,12 @@ export const acknowledgeAlarm = asyncHandlers(async (req: newReq, res: Response)
 
 // PATCH /api/v1/alarm/:id/resolve
 export const resolveAlarm = asyncHandlers(async (req: newReq, res: Response) => {
+  if (!req.user) throw new ApiError(401, "unauthorized request");
   const alarmId = req.params.id;
   if (!alarmId) throw new ApiError(400, "Missing route parameter: id");
 
-  const alarm = await prisma.alarm.findUnique({ where: { id: alarmId } });
+  // Scoped lookup: an alarm outside the caller's devices is reported as not found.
+  const alarm = await prisma.alarm.findFirst({ where: { id: alarmId, device: deviceWhereForUser(req) } });
   if (!alarm) throw new ApiError(404, "Alarm not found");
 
   const updated = await prisma.alarm.update({

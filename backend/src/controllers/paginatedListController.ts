@@ -2,6 +2,7 @@ import type { Response } from "express";
 import type { Prisma } from "@prisma/client";
 import prisma from "../db/client.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import { assertOrgReadAccess } from "../utils/orgAccess.js";
 import ApiError from "../utils/ApiError.js";
 import { asyncHandlers } from "../utils/asyncHandler.js";
 import type { newReq } from "../schema/types.js";
@@ -94,8 +95,7 @@ const resolveOrgId = (req: newReq): string => {
   if (!req.user) throw new ApiError(401, "unauthorized request");
   const orgId = req.params.orgId;
   if (!orgId) throw new ApiError(400, "Organization ID required");
-  if (req.user.role === "ADMIN" && req.user.orgs?.id !== orgId)
-    throw new ApiError(403, "Cannot view another organization");
+  assertOrgReadAccess(req.user, orgId);
   return orgId;
 };
 

@@ -1,4 +1,5 @@
 import prisma from "../db/client.js";
+import { assertOrgReadAccess } from "../utils/orgAccess.js";
 import ApiError from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import type { Response } from "express";
@@ -108,8 +109,7 @@ export const getOrgUsers = asyncHandlers(async (req: newReq, res: Response) => {
   const orgId = req.params.orgId || req.user.orgs?.id;
   if (!orgId) throw new ApiError(400, "Organization ID required");
 
-  if (req.user.role === "ADMIN" && req.user.orgs?.id !== orgId)
-    throw new ApiError(403, "Cannot view users of another organization");
+  assertOrgReadAccess(req.user, orgId, "organization's users");
 
   const users = await prisma.user.findMany({
     where: { organizationId: orgId },
@@ -124,8 +124,7 @@ export const getOrgDetails = asyncHandlers(async (req: newReq, res: Response) =>
   const orgId = req.params.orgId;
   if (!orgId) throw new ApiError(400, "Organization ID required");
 
-  if (req.user.role === "ADMIN" && req.user.orgs?.id !== orgId)
-    throw new ApiError(403, "Cannot view another organization");
+  assertOrgReadAccess(req.user, orgId);
 
   const org = await prisma.organization.findUnique({
     where: { id: orgId },
