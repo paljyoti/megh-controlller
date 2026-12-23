@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Organizations from "./pages/Organizations";
 import Devices from "./pages/Devices";
 import Users from "./pages/Users";
+import LoginHistory from "./pages/LoginHistory";
 import OrganizationDetails from "./pages/OrganizationDetails";
 import Login from "./pages/Login";
 import SwitchDetails from "./pages/SwitchDetails";
@@ -40,6 +41,7 @@ const router = createBrowserRouter([
       { path: "devices", element: <Devices /> },
       { path: "devices/:switchId", element: <SwitchDetails /> },
       { path: "users", element: <Users /> },
+      { path: "users/login-history", element: <LoginHistory /> },
       { path: "topology", element: <Topology /> },
       { path: "monitoring/performance", element: <Performance /> },
       { path: "monitoring/traffic", element: <Traffic /> },

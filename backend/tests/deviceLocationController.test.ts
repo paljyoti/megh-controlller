@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import prisma from "../src/db/client.ts";
 import { geocoder } from "../src/services/geocoding.ts";
-import { setDeviceLocation } from "../src/controllers/deviceLocationController.ts";
+import { listMyDevices, setDeviceLocation } from "../src/controllers/deviceLocationController.ts";
 
 const writes: any[] = [];
 const lookups: string[] = [];
@@ -64,4 +64,57 @@ test("preview keeps the same access rules as saving", async () => {
   const otherOrg = await put({ method: "pincode", pincode: "400001", preview: true }, { id: "u2", role: "ADMIN", orgs: { id: "orgB" } });
   assert.equal(otherOrg.err?.statusCode, 403);
   assert.equal(lookups.length, 0);
+});
+
+test("inventory drill-down applies organization and status within the existing device scope", async () => {
+  const orgs = { id: "orgA", name: "Organization A" };
+  let listArgs: any;
+  let countWhere: unknown;
+  let organizationWhere: unknown;
+  db.device.findMany = async (args: any) => {
+    listArgs = args;
+    return [];
+  };
+  db.device.count = async (args: any) => {
+    countWhere = args.where;
+    return 0;
+  };
+  db.device.findFirst = async (args: any) => {
+    organizationWhere = args.where;
+    return args.where.AND[1].organizationId === "orgA" ? { orgs } : null;
+  };
+  const list = (query: Record<string, string>, user: { id: string; role: string; orgs?: { id: string } }) =>
+    new Promise<any>((resolve, reject) => {
+      const res = { status: () => ({ json: resolve }) };
+      (listMyDevices as any)({ user, query }, res, reject);
+    });
+
+  const filtered = await list({
+    organizationId: "orgA", status: "Offline", search: "Switch", page: "2", limit: "5",
+  }, admin);
+  assert.deepEqual(listArgs.where.AND, [
+    { AND: [{ organizationId: "orgA" }, { organizationId: "orgA" }] },
+    { OR: [
+      { name: { contains: "Switch", mode: "insensitive" } },
+      { serialNumber: { contains: "Switch", mode: "insensitive" } },
+      { ipAddress: { contains: "Switch" } },
+    ] },
+    { status: { equals: "offline", mode: "insensitive" } },
+  ]);
+  assert.deepEqual(countWhere, listArgs.where);
+  assert.deepEqual(organizationWhere, listArgs.where.AND[0]);
+  assert.equal(listArgs.skip, 5);
+  assert.equal(listArgs.take, 5);
+  assert.deepEqual(filtered.data.organization, orgs);
+
+  const outsideOrg = await list({ organizationId: "orgB", status: "online" }, admin);
+  assert.deepEqual(listArgs.where.AND[0], { AND: [{ organizationId: "orgA" }, { organizationId: "orgB" }] });
+  assert.equal(outsideOrg.data.organization, null);
+
+  await list({ organizationId: "orgB", status: "online" }, { id: "u2", role: "USER" });
+  assert.deepEqual(listArgs.where.AND[0], { AND: [{ assignedToId: "u2" }, { organizationId: "orgB" }] });
+
+  const unfiltered = await list({}, { id: "u3", role: "SUPERADMIN" });
+  assert.deepEqual(listArgs.where, { AND: [{ organizationId: { not: null } }] });
+  assert.equal("organization" in unfiltered.data, false);
 });

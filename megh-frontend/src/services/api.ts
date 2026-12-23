@@ -383,6 +383,8 @@ export const api = {
     apiClient.get("/device-location/list", { params }),
   getUsersPaginated: (params: Record<string, string | number>) =>
     apiClient.get("/user/paginated", { params }),
+  getLoginHistory: (params: Record<string, string | number>) =>
+    apiClient.get("/user/login-history", { params }),
   getOrgsPaginated: (params: Record<string, string | number>) =>
     apiClient.get("/orgs/paginated", { params }),
   getOrgDevicesPaginated: (orgId: string, params: Record<string, string | number>) =>

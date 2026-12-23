@@ -19,14 +19,17 @@ const myDevicesWhere = (req: newReq): Prisma.DeviceWhereInput => {
 
 const SORTABLE = ["name", "serialNumber", "ipAddress", "model", "status", "createdAt"] as const;
 
-// GET /api/v1/device-location/list?page&limit&search&status&sortBy&sortOrder
+// GET /api/v1/device-location/list?page&limit&search&status&organizationId&sortBy&sortOrder
 // Paginated "My Devices". Existing GET /api/v1/device is untouched.
 export const listMyDevices = asyncHandlers(async (req: newReq, res: Response) => {
   const { page, limit, skip } = parsePagination(req.query);
   const search = cleanSearch(req.query.search);
   const status = cleanSearch(req.query.status, 20).toLowerCase();
+  const organizationId = cleanSearch(req.query.organizationId);
 
-  const and: Prisma.DeviceWhereInput[] = [myDevicesWhere(req)];
+  const scope = myDevicesWhere(req);
+  const organizationScope: Prisma.DeviceWhereInput = { AND: [scope, { organizationId }] };
+  const and: Prisma.DeviceWhereInput[] = organizationId ? [organizationScope] : [scope];
   if (search) {
     and.push({
       OR: [
@@ -39,7 +42,7 @@ export const listMyDevices = asyncHandlers(async (req: newReq, res: Response) =>
   if (status && status !== "all") and.push({ status: { equals: status, mode: "insensitive" } });
   const where: Prisma.DeviceWhereInput = { AND: and };
 
-  const [rows, totalRecords] = await Promise.all([
+  const [rows, totalRecords, organizationDevice] = await Promise.all([
     prisma.device.findMany({
       where,
       include: {
@@ -51,11 +54,21 @@ export const listMyDevices = asyncHandlers(async (req: newReq, res: Response) =>
       take: limit,
     }),
     prisma.device.count({ where }),
+    organizationId
+      ? prisma.device.findFirst({
+          where: organizationScope,
+          select: { orgs: { select: { id: true, name: true } } },
+        })
+      : null,
   ]);
 
   return res
     .status(200)
-    .json(new ApiResponse(200, { data: rows, pagination: buildPagination(page, limit, totalRecords) }, "Devices fetched"));
+    .json(new ApiResponse(200, {
+      data: rows,
+      pagination: buildPagination(page, limit, totalRecords),
+      ...(organizationId ? { organization: organizationDevice?.orgs ?? null } : {}),
+    }, "Devices fetched"));
 });
 
 const MAP_LIMIT = 5000;

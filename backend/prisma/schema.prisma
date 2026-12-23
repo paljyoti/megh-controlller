@@ -495,6 +495,30 @@ model audit {
   updateAt    DateTime @updatedAt
 }
 
+enum LoginEventStatus {
+  SUCCESSFUL
+  FAILED
+}
+
+// Identity and organization snapshots keep historical events independent of account edits.
+model LoginEvent {
+  id               String           @id @default(cuid())
+  occurredAt       DateTime         @default(now()) @db.Timestamptz(3)
+  status           LoginEventStatus
+  userId           String?
+  userName         String?
+  email            String?
+  role             Role?
+  organizationId   String?
+  organizationName String?
+  ipAddress        String?          @db.VarChar(45)
+  clientInfo       String?
+
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, occurredAt(sort: Desc)])
+}
+
 // ─── Topology ───────────────────────────────────────────────────────────────
 // Snapshot of `show mac-address-table` per switch, refreshed by services/topology/
 // topologyPoller.ts (read-only "show" command — never touches config). Which MAC was learned

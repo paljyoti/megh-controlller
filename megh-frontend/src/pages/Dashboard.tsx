@@ -13,7 +13,7 @@ import {
   LabelList,
 } from "recharts";
 import { Server, Building2, Activity, Bell, LayoutGrid, Save, RotateCcw } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, getUser } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 import StatCard from "../component/StatCard";
@@ -64,6 +64,12 @@ interface Org {
   name: string;
   _count?: { devices: number; users: number };
 }
+
+const devicesPath = (status: "online" | "offline", organizationId?: string) => {
+  const params = new URLSearchParams({ status });
+  if (organizationId) params.set("organizationId", organizationId);
+  return `/devices?${params}`;
+};
 
 interface Alarm {
   id: string;
@@ -151,13 +157,14 @@ const Dashboard = () => {
   const offlineDevices = totalDevices - onlineDevices;
   const onlinePct = totalDevices > 0 ? ((onlineDevices / totalDevices) * 100).toFixed(1) : "0";
 
-  const orgMap = new Map<string, { name: string; up: number; down: number }>();
+  const orgMap = new Map<string | null, { id: string | null; name: string; up: number; down: number }>();
   devices.forEach((d) => {
+    const id = d.orgs?.id ?? null;
     const orgName = d.orgs?.name || "Unassigned";
-    const org = orgMap.get(orgName) || { name: orgName, up: 0, down: 0 };
+    const org = orgMap.get(id) || { id, name: orgName, up: 0, down: 0 };
     if (d.status === "online") org.up++;
     else org.down++;
-    orgMap.set(orgName, org);
+    orgMap.set(id, org);
   });
   const orgData = Array.from(orgMap.values());
 
@@ -165,8 +172,8 @@ const Dashboard = () => {
   // back to the organizations found on the visible devices.
   const totalOrgs = orgs ? orgs.length : orgData.length;
   const orgChartData = orgs
-    ? orgs.map((o) => ({ name: o.name, up: orgMap.get(o.name)?.up ?? 0, down: orgMap.get(o.name)?.down ?? 0 }))
-    : orgData.map((o) => ({ name: o.name, up: o.up, down: o.down }));
+    ? orgs.map((o) => orgMap.get(o.id) ?? { id: o.id, name: o.name, up: 0, down: 0 })
+    : orgData;
 
   const healthData = [
     { name: "Online", value: onlineDevices, color: DASH_COLORS.online },
@@ -181,7 +188,7 @@ const Dashboard = () => {
   const isDark = theme === "dark";
   const segmentLabel = ({ x, y, width, height, value }: { x?: unknown; y?: unknown; width?: unknown; height?: unknown; value?: unknown }) =>
     Number(value) > 0 && Number(height) >= 14 ? (
-      <text x={Number(x) + Number(width) / 2} y={Number(y) + Number(height) / 2} textAnchor="middle" dominantBaseline="central" fill="#ffffff" fontSize={11} fontWeight={600}>
+      <text x={Number(x) + Number(width) / 2} y={Number(y) + Number(height) / 2} textAnchor="middle" dominantBaseline="central" fill="#ffffff" fontSize={11} fontWeight={600} pointerEvents="none">
         {String(value)}
       </text>
     ) : null;
@@ -327,7 +334,13 @@ const Dashboard = () => {
           {sectionBody(
             <StatCard
               title="Online / Offline"
-              value={`${onlineDevices} / ${offlineDevices}`}
+              value={(
+                <>
+                  <Link to={devicesPath("online")} aria-label={`Online devices: ${onlineDevices}`} className="hover:underline">{onlineDevices}</Link>
+                  {" / "}
+                  <Link to={devicesPath("offline")} aria-label={`Offline devices: ${offlineDevices}`} className="hover:underline">{offlineDevices}</Link>
+                </>
+              )}
               subtitle={`${onlinePct}% online`}
               icon={<Activity size={20} />}
               color="green"
@@ -364,17 +377,14 @@ const Dashboard = () => {
         {/* Device Status */}
         <div key="deviceHealth">
           {sectionBody(
-            linkTo(
-              "/devices",
-              "Open devices",
-              <StatusPie
-                title="Device Status"
-                subtitle="Online and offline devices"
-                data={healthData}
-                isDark={isDark}
-                emptyText="No devices yet."
-              />
-            )
+            <StatusPie
+              title="Device Status"
+              subtitle="Online and offline devices"
+              data={healthData}
+              isDark={isDark}
+              emptyText="No devices yet."
+              onSelect={(slice) => navigate(devicesPath(slice.name === "Online" ? "online" : "offline"))}
+            />
           )}
         </div>
 
@@ -382,27 +392,12 @@ const Dashboard = () => {
         <div key="orgChart">
           {sectionBody(
             <div className="h-full grid gap-3 overflow-auto grid-cols-1 md:grid-cols-2 auto-rows-[minmax(280px,1fr)]">
-              <div
-                {...(canOpenOrgs && {
-                  role: "link",
-                  tabIndex: 0,
-                  "aria-label": "Open organizations",
-                  onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && navigate("/organizations"),
-                  // A click on the chart's scrollbar (target = the scroller itself) or the end of a
-                  // text selection must not navigate; bars, tooltips and hovering are unaffected.
-                  onClick: (e: React.MouseEvent) => {
-                    if ((e.target as HTMLElement).dataset?.scroller) return;
-                    if (window.getSelection()?.toString()) return;
-                    navigate("/organizations");
-                  },
-                })}
-                className={`min-w-0 min-h-0 flex flex-col bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 transition-colors ${
-                  canOpenOrgs ? "cursor-pointer hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" : ""
-                }`}
-              >
+              <div className="min-w-0 min-h-0 flex flex-col bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Organization Overview</h2>
+                    <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                      {canOpenOrgs ? <Link to="/organizations" className="hover:underline">Organization Overview</Link> : "Organization Overview"}
+                    </h2>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Up and down devices per organization</p>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-gray-600 dark:text-gray-300">
@@ -437,10 +432,20 @@ const Dashboard = () => {
                             contentStyle={chartTooltipStyle(isDark)}
                           />
                           {/* Stacked: the bar's total height is the organization's device count. */}
-                          <Bar dataKey="up" name="UP Devices" stackId="status" fill={DASH_COLORS.online} maxBarSize={36} isAnimationActive={false}>
+                          <Bar dataKey="up" name="UP Devices" stackId="status" fill={DASH_COLORS.online} maxBarSize={36} isAnimationActive={false}
+                            className="cursor-pointer"
+                            onClick={(bar) => {
+                              if (bar.payload?.id) navigate(devicesPath("online", bar.payload.id));
+                            }}
+                          >
                             <LabelList dataKey="up" content={segmentLabel} />
                           </Bar>
-                          <Bar dataKey="down" name="DOWN Devices" stackId="status" fill={DASH_COLORS.offline} maxBarSize={36} radius={[6, 6, 0, 0]} isAnimationActive={false}>
+                          <Bar dataKey="down" name="DOWN Devices" stackId="status" fill={DASH_COLORS.offline} maxBarSize={36} radius={[6, 6, 0, 0]} isAnimationActive={false}
+                            className="cursor-pointer"
+                            onClick={(bar) => {
+                              if (bar.payload?.id) navigate(devicesPath("offline", bar.payload.id));
+                            }}
+                          >
                             <LabelList dataKey="down" content={segmentLabel} />
                           </Bar>
                         </BarChart>

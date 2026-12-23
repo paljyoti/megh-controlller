@@ -2,7 +2,7 @@
 
 interface StatCardProps {
   title: string;
-  value: string | number;
+  value: React.ReactNode;
   subtitle?: string;
   icon: React.ReactNode;
   color: "blue" | "green" | "red" | "amber" | "purple";

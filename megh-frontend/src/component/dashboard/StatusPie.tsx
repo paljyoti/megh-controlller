@@ -17,12 +17,14 @@ const StatusPie = ({
   data,
   isDark,
   emptyText,
+  onSelect,
 }: {
   title: string;
   subtitle: string;
   data: Slice[];
   isDark: boolean;
   emptyText: string;
+  onSelect?: (slice: Slice) => void;
 }) => {
   const total = data.reduce((sum, s) => sum + s.value, 0);
   const slices = data.filter((s) => s.value > 0);
@@ -58,6 +60,11 @@ const StatusPie = ({
                   cornerRadius={4}
                   stroke="none"
                   isAnimationActive={false}
+                  className={onSelect ? "cursor-pointer" : undefined}
+                  onClick={onSelect ? (_, index) => {
+                    const slice = slices[index];
+                    if (slice) onSelect(slice);
+                  } : undefined}
                   labelLine={{ stroke: isDark ? "#64748b" : "#cbd5e1" }}
                   label={({ x, y, cx, name }) => (
                     <text
@@ -88,17 +95,30 @@ const StatusPie = ({
             </div>
           </div>
 
-          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
-            {data.map((s) => (
-              <li key={s.name} className="flex items-center gap-1.5">
+        </>
+      )}
+      {(total > 0 || onSelect) && (
+        <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+          {data.map((s) => {
+            const count = (
+              <>
                 <span className="w-4 h-2.5 rounded-sm" style={{ background: s.color }} />
                 {s.name}
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{s.value}</span>
                 <span className="text-gray-400">({percent(s.value, total)}%)</span>
+              </>
+            );
+            return (
+              <li key={s.name}>
+                {onSelect ? (
+                  <button type="button" onClick={() => onSelect(s)} className="flex items-center gap-1.5 rounded-sm hover:underline focus-visible:outline focus-visible:outline-blue-500">
+                    {count}
+                  </button>
+                ) : <span className="flex items-center gap-1.5">{count}</span>}
               </li>
-            ))}
-          </ul>
-        </>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

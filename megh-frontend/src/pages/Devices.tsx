@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Laptop, MapPin, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, getUser, canOnboard } from "../services/api";
 import AssignModal from "../component/AssignModal";
 import ExportButton from "../component/ExportButton";
@@ -28,6 +28,8 @@ interface Device {
   pincode?: string | null;
 }
 
+type DevicePage = PagedResponse<Device> & { organization?: Device["orgs"] };
+
 const statusStyles: Record<string, string> = {
   online: "bg-green-100 text-green-700",
   offline: "bg-red-100 text-red-700",
@@ -36,11 +38,15 @@ const statusStyles: Record<string, string> = {
 
 const DevicesPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = getUser();
   const [activeTab, setActiveTab] = useState<"devices" | "onboard">("devices");
   const [onboardDevices, setOnboardDevices] = useState<Device[]>([]);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const statusParam = searchParams.get("status")?.toLowerCase();
+  const statusFilter = statusParam === "online" || statusParam === "offline" ? statusParam : "";
+  const organizationId = searchParams.get("organizationId")?.trim() ?? "";
+  const [organization, setOrganization] = useState<Device["orgs"]>(null);
   const [assignModal, setAssignModal] = useState<Device | null>(null);
   const [locationModal, setLocationModal] = useState<Device | null>(null);
   const [totalAll, setTotalAll] = useState<number | null>(null);
@@ -50,13 +56,15 @@ const DevicesPage: React.FC = () => {
   const debouncedSearch = useDebouncedValue(search.trim());
   const filters = {
     search: debouncedSearch,
-    status: statusFilter === "All" ? "" : statusFilter.toLowerCase(),
+    status: statusFilter,
+    organizationId,
   };
   // The tab label shows the unfiltered total, remembered from the last unfiltered response.
   const fetchPage = (params: Record<string, string | number>) =>
     api.listMyDevices(params).then((res) => {
-      const paged = res.data.data as PagedResponse<Device>;
-      if (!params.search && !params.status) setTotalAll(paged.pagination.totalRecords);
+      const paged = res.data.data as DevicePage;
+      if (!params.search && !params.status && !params.organizationId) setTotalAll(paged.pagination.totalRecords);
+      if (paged.organization) setOrganization(paged.organization);
       return paged;
     });
   const q = usePaginatedQuery<Device>({ fetcher: fetchPage, filters });
@@ -120,15 +128,38 @@ const DevicesPage: React.FC = () => {
                 className="pl-9 pr-3 py-2 w-full sm:w-48 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {organizationId && (
+                <button
+                  type="button"
+                  onClick={() => setSearchParams((params) => {
+                    const next = new URLSearchParams(params);
+                    next.delete("organizationId");
+                    return next;
+                  })}
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600"
+                  title="Clear organization filter"
+                >
+                  {organization?.id === organizationId ? organization.name : "Selected organization"} ×
+                </button>
+              )}
               <select
+                aria-label="Device status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  const status = e.target.value;
+                  setSearchParams((params) => {
+                    const next = new URLSearchParams(params);
+                    if (status) next.set("status", status);
+                    else next.delete("status");
+                    return next;
+                  });
+                }}
                 className="border rounded-lg px-3 py-2 text-sm"
               >
-                <option>All</option>
-                <option>Online</option>
-                <option>Offline</option>
+                <option value="">All</option>
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
               </select>
               <ExportButton
                 filename="device-inventory"

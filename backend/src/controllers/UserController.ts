@@ -6,6 +6,7 @@ import bcrypt from "bcrypt";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import type { User, UserInterface } from "../schema/userSchema.js";
+import { recordLoginEvent } from "../services/loginEvent.js";
 
 import type { newReq } from "../schema/types.js";
 const options = {
@@ -69,12 +70,14 @@ export const login = asyncHandlers(async (req: Request, res: Response) => {
   });
 
   if (!existingUser) {
+    void recordLoginEvent(req, "FAILED", null);
     throw new ApiError(404, "user doesn't exits!!");
   }
 
   const correctPassword = await bcrypt.compare(password, existingUser.password);
 
   if (!correctPassword) {
+    void recordLoginEvent(req, "FAILED", existingUser);
     throw new ApiError(501, "password is wrong");
   }
 
@@ -102,6 +105,7 @@ export const login = asyncHandlers(async (req: Request, res: Response) => {
     },
   });
 
+  void recordLoginEvent(req, "SUCCESSFUL", existingUser);
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)

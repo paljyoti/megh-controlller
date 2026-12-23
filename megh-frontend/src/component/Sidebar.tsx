@@ -4,6 +4,7 @@ import {
   Building,
   Cpu,
   Users,
+  History,
   Network,
   // Activity,
   // Bell,
@@ -54,6 +55,7 @@ const menuItems: MenuItem[] = [
 
   { label: "Organizations", icon: <Building size={18} />, path: "/organizations", adminOnly: true },
   { label: "Users", icon: <Users size={18} />, path: "/users", adminOnly: true },
+  { label: "Login History", icon: <History size={18} />, path: "/users/login-history", adminOnly: true },
 ];
 
 const Sidebar = ({ open, setOpen, collapsed, setCollapsed }: Props) => {
